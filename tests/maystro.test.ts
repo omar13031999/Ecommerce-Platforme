@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { decodeMaystroWebhook, matchCommune, maystroAdapter } from '@/lib/integrations/delivery/adapters/maystro';
+import { decodeMaystroWebhook, matchCommune, matchProduct, maystroAdapter } from '@/lib/integrations/delivery/adapters/maystro';
 import type { AdapterContext, ShipmentInput } from '@/lib/integrations/delivery/types';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -89,6 +89,33 @@ describe('Maystro adapter (official docs)', () => {
     }));
     await maystroAdapter.createShipment!(ctx, { ...input, products: [{ name: 'موسع حزام الامان', quantity: 1, unitPrice: 230, externalId: 'uuid-a' }] });
     expect(JSON.parse(calls.find((c) => c.url.endsWith('/stores/orders/'))!.body!).products[0].product_id).toBe('uuid-a');
-    await expect(maystroAdapter.createShipment!(ctx, { ...input, products: [{ name: 'منتج غير موجود', quantity: 1, unitPrice: 1 }] })).rejects.toMatchObject({ kind: 'validation' });
+    // Refused only when auto-creation is switched off
+    await expect(maystroAdapter.createShipment!({ ...ctx, config: { create_missing_products: false } }, { ...input, products: [{ name: 'منتج غير موجود', quantity: 1, unitPrice: 1 }] })).rejects.toMatchObject({ kind: 'validation' });
+  });
+
+  it('creates a missing product in the store by default, and matches messy names', async () => {
+    const calls: { url: string; method?: string; body?: string }[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (u: URL, init?: RequestInit) => {
+      const url = String(u);
+      calls.push({ url, method: init?.method, body: init?.body ? String(init.body) : undefined });
+      if (url.includes('/shared/communes/')) return json([{ id: 30, wilaya: 2, name: 'Tenes' }]);
+      if (url.includes('/stores/product/') && init?.method === 'POST') return json({ id: 'new-1', logistical_description: 'Beetro145', store: 's' }, 201);
+      if (url.includes('/stores/product/')) return json({ list: { results: [{ id: 'g42', product_id: null, logistical_description: 'TN Nike Air Gold 42', store: 's' }], next: null } });
+      if (url.endsWith('/stores/orders/')) return json({ id: 'o', display_id: '1', status: 4 }, 201);
+      return json({}, 404);
+    }));
+    await maystroAdapter.createShipment!(ctx, { ...input, products: [{ name: 'Tn Gold 42', quantity: 1, unitPrice: 1 }, { name: 'Beetro145', quantity: 1, unitPrice: 1 }] });
+    const order = JSON.parse(calls.find((c) => c.url.endsWith('/stores/orders/'))!.body!);
+    expect(order.products.map((p: { product_id: string }) => p.product_id)).toEqual(['g42', 'new-1']);
+    expect(JSON.parse(calls.find((c) => c.method === 'POST' && c.url.includes('/stores/product/'))!.body!)).toEqual({ store_id: 's', logistical_description: 'Beetro145' });
+  });
+
+  it('product name matching keeps sizes and colours apart', () => {
+    const cat = [' #TBB42 Tn BurBERRY 42 (Qty : 1) ,', 'TN Nike Air Gold 41', 'Tn Gold 41', 'غطاء مقعد السيارة ', "Pedal D'exercice x1"].map((n) => ({ logistical_description: n }));
+    expect(matchProduct(cat, 'Tn BurBERRY 42')?.logistical_description).toContain('BurBERRY 42');
+    expect(matchProduct(cat, 'Tn Gold 41')?.logistical_description).toMatch(/Gold 41$/);
+    expect(matchProduct(cat, 'Tn Gold 40')).toBeNull();
+    expect(matchProduct(cat, 'GRIS غطاء مقعد السيارة')).toBeNull();
+    expect(matchProduct(cat, "Pedal D'exercice")?.logistical_description).toBe("Pedal D'exercice x1");
   });
 });

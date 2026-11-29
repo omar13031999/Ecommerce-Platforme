@@ -197,6 +197,10 @@ export async function submitOrders(orderIds: string[], providerId: string, actor
   });
   await Promise.all(workers);
   const ok = results.filter((r) => r.ok).length;
+  // Failure reasons in the runtime logs (also stored on each shipment and shown on the order).
+  for (const r of results.filter((x) => !x.ok).slice(0, 20)) {
+    console.warn(`[delivery] submit failed order=${r.orderId.slice(0, 8)} provider=${providerId.slice(0, 8)}: ${r.error}${r.details?.length ? ` — ${r.details.join(' | ').slice(0, 300)}` : ''}`);
+  }
   await finishRun(runId, ok === results.length ? 'success' : ok > 0 ? 'partial' : 'failed', {
     submitted: ok, failed: results.length - ok, errors: results.filter((r) => !r.ok).slice(0, 50),
   });

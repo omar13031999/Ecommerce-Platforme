@@ -15,7 +15,8 @@ import type { DeliveryStatus } from '@/lib/domain/statuses';
  *  - webhooks: JSON base64-encoded (decode twice), events orderCreated / OrderStatusChanged
  *
  * tracking number = Maystro display_id (printed on the slip); the order uuid is kept as provider id.
- * Optional config: { "store_id": "<uuid>", "express": false, "create_missing_products": false }.
+ * Optional config: { "store_id": "<uuid>", "express": false, "create_missing_products": true }
+ * (products not found in the store are created there unless set to false).
  * Products are taken from the links set in "Lier les produits", else matched by SKU (= Maystro product_id)
  * or exact name; never guessed. Creating missing products is off by default (a new Maystro product has no stock).
  */
@@ -122,7 +123,37 @@ export async function listMaystroProducts(ctx: AdapterContext): Promise<MaystroP
   return out;
 }
 
-/** Maystro product uuid for an order line: by our SKU (= Maystro product_id), else by name; created when missing. */
+/** Product name reduced to its meaning: no "x1", "(Qty : 1)", "#REF", brackets, filler words, accents, case. */
+export function productKey(name: string): string {
+  return name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/\(\s*qty\s*:\s*\d+\s*\)/g, ' ').replace(/#\S+/g, ' ').replace(/(^|\s)x\s*\d+(?=\s|$)/g, ' ')
+    .replace(/[()[\]{},.;:!?'"«»_\-–—]/g, ' ')
+    .replace(/(^|\s)(nike|air|basket|finition|new|الاواخر|أواخر|اواخر)(?=\s|$)/g, ' ')
+    .replace(/[^a-z0-9\u0621-\u064a]+/g, ' ').trim().replace(/\s+/g, ' ');
+}
+
+/**
+ * Best catalogue product for a line name: same reduced name, else the single product whose words
+ * contain all of ours with the same size number (never the reverse: "GRIS housse" must not become
+ * a plain "housse"). Null when absent or ambiguous.
+ */
+export function matchProduct<T extends { logistical_description: string }>(catalog: T[], name: string): T | null {
+  const k = productKey(name);
+  if (!k) return null;
+  const exact = catalog.filter((c) => productKey(c.logistical_description) === k);
+  if (exact.length) return exact[0]!;
+  const words = new Set(k.split(' '));
+  const nums = (s: Set<string>) => [...s].filter((w) => /^\d+$/.test(w)).sort().join(',');
+  const close = catalog.filter((c) => {
+    const cw = new Set(productKey(c.logistical_description).split(' ').filter(Boolean));
+    if (!cw.size || nums(cw) !== nums(words)) return false;
+    return words.size >= 2 && [...words].every((w) => cw.has(w));
+  });
+  const distinct = new Set(close.map((c) => productKey(c.logistical_description)));
+  return distinct.size === 1 ? close[0]! : null;
+}
+
+/** Maystro product uuid for an order line: link, our SKU (= Maystro product_id), name; created when missing. */
 async function resolveProducts(ctx: AdapterContext, input: ShipmentInput) {
   const catalog = await listMaystroProducts(ctx);
   const storeId = cfg(ctx).store_id || catalog.find((p) => p.store)?.store || null;
@@ -131,20 +162,21 @@ async function resolveProducts(ctx: AdapterContext, input: ShipmentInput) {
     const sku = p.sku?.trim();
     let hit = (p.externalId && catalog.find((c) => c.id === p.externalId))
       || (sku && catalog.find((c) => c.product_id && c.product_id.toLowerCase() === sku.toLowerCase()))
-      || catalog.find((c) => key(c.logistical_description) === key(p.name));
+      || matchProduct(catalog, p.name);
     if (!hit) {
-      if (!cfg(ctx).create_missing_products || !storeId) {
+      if (cfg(ctx).create_missing_products === false || !storeId) {
         throw new ProviderError('validation', `maystro_product_unknown: « ${p.name} » n'est lié à aucun produit du magasin Maystro. Liez-le dans Intégrations → Maystro → Lier les produits.`);
       }
       try {
         hit = (await httpJson<MaystroProduct>({
           url: `${base(ctx)}/stores/product/`, method: 'POST', headers: auth(ctx),
-          json: { store_id: storeId, logistical_description: cut(p.name), ...(sku ? { product_id: sku } : {}) },
+          json: { store_id: storeId, logistical_description: cut(p.name) },
         })).data;
       } catch (e) {
         if (e instanceof ProviderError && e.kind === 'validation') throw new ProviderError('validation', `maystro_product_create: ${validationMessage(e.body, e.message)}`, e.status, e.body);
         throw e;
       }
+      if (!hit?.id) throw new ProviderError('validation', `maystro_product_create: no id returned for « ${p.name} »`);
       catalog.push(hit);
     }
     lines.push({ product_id: hit.id, quantity: p.quantity, logistical_description: hit.logistical_description });

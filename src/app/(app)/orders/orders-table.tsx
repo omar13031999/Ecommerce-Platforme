@@ -177,7 +177,7 @@ export function OrdersTable({
                   {providers.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                 </Select>
                 <Button size="sm" disabled={!providerId || pending}
-                  onClick={() => run(() => submitToDelivery({ orderIds: ids, providerId }), { success: (d) => t('orders.bulkSubmitted', { ok: d?.ok ?? 0, failed: d?.failed ?? 0 }) })}>
+                  onClick={() => run(() => submitToDelivery({ orderIds: ids, providerId }), { success: (d) => { const f = d?.results.find((r) => !r.ok); return t('orders.bulkSubmitted', { ok: d?.ok ?? 0, failed: d?.failed ?? 0 }) + (f ? ` — ${f.details?.[0] ?? f.error}` : ''); } })}>
                   <Send />{t('orders.submitDelivery')}
                 </Button>
               </>

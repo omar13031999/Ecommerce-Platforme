@@ -34,7 +34,7 @@ export function DeliveryQueue({ rows, providers }: { rows: Row[]; providers: { i
             </Select>
             <Button size="sm" disabled={!sel.size || !providerId || pending}
               onClick={() => run(() => submitToDelivery({ orderIds: [...sel], providerId }), {
-                success: (d) => t('orders.bulkSubmitted', { ok: d?.ok ?? 0, failed: d?.failed ?? 0 }),
+                success: (d) => { const f = d?.results.find((r) => !r.ok); return t('orders.bulkSubmitted', { ok: d?.ok ?? 0, failed: d?.failed ?? 0 }) + (f ? ` — ${f.details?.[0] ?? f.error}` : ''); },
                 onSuccess: (d) => setErrors(Object.fromEntries((d?.results ?? []).filter((r) => !r.ok).map((r) => [r.orderId, errorMessage(r.error ?? 'unknown', { fields: (r.details ?? []).map((f) => (t.has(`fields.${f}`) ? t(`fields.${f}`) : f)).join(', ') })]))),
               })}>
               <Send />{t('deliveryPage.submitSelected')} ({sel.size})
