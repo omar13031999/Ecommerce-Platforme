@@ -22,6 +22,15 @@ export async function loadProvider(providerId: string): Promise<{ provider: Prov
   const db = createAdminClient();
   const { data: provider, error } = await db.from('delivery_providers').select('*').eq('id', providerId).single<ProviderRow>();
   if (error || !provider) throw new AppError('provider_not_found', 404);
+  // A generic REST provider without any REST configuration cannot submit anything: when it is
+  // obviously Maystro (name, URL or store_id), use the Maystro adapter (same store token).
+  const cfg = provider.config ?? {};
+  if (provider.code === 'rest' && !('create' in cfg)
+      && (/maystro|مايسترو|ماسترو/i.test(`${provider.name} ${provider.base_url ?? ''}`) || 'store_id' in cfg)) {
+    provider.code = 'maystro';
+    if (provider.base_url && !/maystro/i.test(provider.base_url)) provider.base_url = null;
+    await db.from('delivery_providers').update({ code: 'maystro', base_url: provider.base_url, polling_enabled: true }).eq('id', provider.id);
+  }
   const adapter = getAdapter(provider.code);
   if (!adapter) throw new AppError('provider_adapter_missing', 400);
   const credentials = (await getSecret<Record<string, string>>('delivery_provider', provider.id)) ?? {};
