@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { requireUser } from '@/lib/auth/session';
 import { AppError, fromDbError, runAction } from '@/lib/errors';
 import { CONFIRMATION_STATUSES, DELIVERY_STATUSES } from '@/lib/domain/statuses';
+import { applyOrderFilters } from '@/lib/orders-query';
 import { recallOrder, submitOrders, type RecallResult, type SubmitResult } from '@/lib/services/delivery';
 
 const uuid = z.guid();
@@ -282,5 +283,30 @@ export async function recallFromCarrier(input: { orderId: string; force?: boolea
     // Forcing skips the carrier: only the owner, who has checked the carrier panel.
     if (p.force && s.profile.role !== 'admin') throw new AppError('forbidden', 403);
     return recallOrder(p.orderId, s.userId, { force: p.force, note: p.note ?? null });
+  });
+}
+
+export type QuickSearchHit = {
+  id: string; reference: number; customer_name: string; phone: string; wilaya_code: number | null; commune: string | null;
+  confirmation_status: string; delivery_status: string; tracking_number: string | null; ordered_at: string;
+  total_amount: number; provider: string | null; postponed_until: string | null;
+};
+
+/** Search bar of the orders page: every order (all tabs) matching a phone, name, number or tracking. RLS applies. */
+export async function quickSearchOrders(text: string) {
+  return runAction(async (): Promise<QuickSearchHit[]> => {
+    await requireUser();
+    const q = z.string().trim().min(2).max(80).parse(text);
+    const supabase = await createClient();
+    const base = supabase.from('orders').select('id, reference, customer_name, phone, wilaya_code, commune, confirmation_status, delivery_status, tracking_number, ordered_at, total_amount, postponed_until, delivery_provider_id');
+    const { query } = applyOrderFilters(base, { q, view: 'all' }, []);
+    const { data, error } = await query.order('ordered_at', { ascending: false }).limit(15);
+    if (error) throw fromDbError(error);
+    const providerIds = [...new Set((data ?? []).map((o) => o.delivery_provider_id).filter(Boolean))] as string[];
+    const { data: providers } = providerIds.length
+      ? await supabase.from('delivery_provider_directory').select('id, name').in('id', providerIds)
+      : { data: [] as { id: string; name: string }[] };
+    const names = Object.fromEntries((providers ?? []).map((p) => [p.id, p.name]));
+    return (data ?? []).map((o) => ({ ...o, total_amount: Number(o.total_amount), provider: o.delivery_provider_id ? names[o.delivery_provider_id] ?? null : null })) as QuickSearchHit[];
   });
 }

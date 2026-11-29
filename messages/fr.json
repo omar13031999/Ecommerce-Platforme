@@ -360,7 +360,10 @@
     "recallManualOnly": "La suppression automatique n'est pas possible pour {provider} : annulez le colis dans le panneau {provider}.",
     "recallForce": "J'ai annulé le colis dans le panneau — récupérer quand même",
     "recallForceConfirm": "Confirmez-vous avoir annulé ce colis dans le panneau {provider} ? Sinon il sera livré ET renvoyé en double.",
-    "recallAskOwner": "Demandez au propriétaire d'annuler le colis dans le panneau du transporteur."
+    "recallAskOwner": "Demandez au propriétaire d'annuler le colis dans le panneau du transporteur.",
+    "quickSearchPlaceholder": "Rechercher dans toutes les commandes : téléphone, nom, n° de commande ou de suivi…",
+    "quickSearchNone": "Aucune commande trouvée.",
+    "quickSearchCount": "{count, plural, one {# commande trouvée} other {# commandes trouvées}}"
   },
   "deliveryPage": {
     "title": "Livraison",

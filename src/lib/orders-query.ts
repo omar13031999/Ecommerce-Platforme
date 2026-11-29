@@ -67,7 +67,7 @@ export function applyOrderFilters<Q extends { [k: string]: any }>(query: Q, sp: 
   }
   // Tabs: an explicit status / delivery filter replaces that part of the tab's rule.
   // Without an explicit tab, a status/delivery filter (dashboard links…) searches every order.
-  const view = ORDER_VIEWS.includes(sp.view as OrderView) ? (sp.view as OrderView) : sp.status || sp.delivery ? 'all' : 'process';
+  const view = ORDER_VIEWS.includes(sp.view as OrderView) ? (sp.view as OrderView) : sp.status || sp.delivery || sp.q?.trim() ? 'all' : 'process';
   const rule = viewRule(view);
   if (rule.status && !sp.status) q = q.in('confirmation_status', rule.status);
   if (rule.delivery && !sp.delivery) q = q.in('delivery_status', rule.delivery);

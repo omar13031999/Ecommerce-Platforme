@@ -7,6 +7,7 @@ import { applyOrderFilters, ORDER_VIEWS, orderSelect, sortOf, viewRule, type Ord
 import { cn } from '@/lib/utils';
 import { fromDbError } from '@/lib/errors';
 import { PageHeader } from '@/components/app/page-header';
+import { QuickSearch } from './quick-search';
 import { Pagination } from '@/components/app/pagination';
 import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -41,7 +42,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
     if (rule.notDelivery) cq = cq.not('delivery_status', 'in', `(${rule.notDelivery.join(',')})`);
     return (await cq).count ?? 0;
   }));
-  const view = ORDER_VIEWS.includes(sp.view as OrderView) ? (sp.view as OrderView) : sp.status || sp.delivery ? 'all' : 'process';
+  const view = ORDER_VIEWS.includes(sp.view as OrderView) ? (sp.view as OrderView) : sp.status || sp.delivery || sp.q?.trim() ? 'all' : 'process';
   const tabs = [
     { key: 'process', href: '/orders', label: t('orders.tabToProcess'), count: counts[0]! },
     { key: 'confirmed', href: '/orders?view=confirmed', label: t('orders.tabConfirmed'), count: counts[1]! },
@@ -68,6 +69,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
           <Link href="/orders/new" className={buttonVariants()}><Plus />{t('orders.new')}</Link>
         ) : null}
       />
+      <QuickSearch />
       <nav className="mb-4 flex flex-wrap gap-1.5 rounded-xl border border-border/70 bg-card p-1.5 shadow-sm" aria-label={t('orders.title')}>
         {tabs.map((tab) => (
           <Link key={tab.key} href={tab.href} className={cn('flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-all',

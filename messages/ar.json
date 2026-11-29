@@ -360,7 +360,10 @@
     "recallManualOnly": "الحذف التلقائي غير ممكن مع {provider}: ألغِ الطرد من لوحة {provider}.",
     "recallForce": "ألغيت الطرد من لوحة الشركة — استرجع رغم ذلك",
     "recallForceConfirm": "هل أنت متأكد أنك ألغيت هذا الطرد من لوحة {provider}؟ وإلا سيُرسل مرتين.",
-    "recallAskOwner": "اطلب من المالك إلغاء الطرد من لوحة شركة التوصيل."
+    "recallAskOwner": "اطلب من المالك إلغاء الطرد من لوحة شركة التوصيل.",
+    "quickSearchPlaceholder": "ابحث في كل الطلبيات: رقم الهاتف، الاسم، رقم الطلبية أو رقم التتبع…",
+    "quickSearchNone": "لا توجد أي طلبية بهذا البحث.",
+    "quickSearchCount": "{count, plural, one {طلبية واحدة} two {طلبيتان} few {# طلبيات} many {# طلبية} other {# طلبية}}"
   },
   "deliveryPage": {
     "title": "التوصيل",
