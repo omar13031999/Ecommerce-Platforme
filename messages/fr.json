@@ -802,7 +802,8 @@
     "adapter_maystro": "Maystro Delivery",
     "linkProducts": "Lier les produits",
     "linkProductsHelp": "Choisissez pour chaque produit le produit correspondant dans votre magasin chez le transporteur (son stock). Les noms identiques sont pré-remplis : vérifiez-les.",
-    "notLinked": "non lié"
+    "notLinked": "non lié",
+    "adapter_ecomdelivery": "E-com Delivery (ecom-dz.com)"
   },
   "notifications": {
     "title": "Notifications",

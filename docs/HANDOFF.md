@@ -116,6 +116,15 @@ ECOTRACK order cannot be deleted). `maystro.live.ts` and `stock.live.ts` are rea
 * Verified on the live store: token, 188 products, 1004 orders, and (owner-approved) **create → status → lookup → cancel**
   of one test order (`tests/live/maystro-order.live.ts`). Config JSON: `{"store_id": "<store uuid>"}`.
 
+**E-com Delivery** (`adapters/ecomdelivery.ts`, code `ecomdelivery`, API v2 https://ecom-dz.com/api_v2)
+* Headers `X-API-Key` (KEY) + `X-API-Token` (Token). Account: no stock, `colis_0da: false` (total ≥ wilaya tariff).
+  Create `POST /colis` (array, per-line `ok`/`erreur`, HTTP 201 even when refused), confirmed by default
+  (`confirmee: 1` = "En Traitement"; config `{"confirmee": false}` keeps "En Préparation"), commune matched to the
+  official list (`/communes`), stop desk office picked from `/stopdesks` by commune (refusal lists the offices),
+  statuses `POST /colis/statuts` (situation, or logistic state while the situation is generic), recall `DELETE
+  /colis/{tracking}` (only in preparation), webhook as trigger. Verified live read-only (`tests/live/ecomdelivery.live.ts`,
+  no parcel created).
+
 **Other**: products (cost history, bulk price import with SKU families, carrier stock columns), finance (profit maturity,
 COD reconciliation), expenses (recurring), Meta Ads, analytics, team & permissions, notifications, audit log (incl.
 deletions), owner account page (password change), branded UI (dark sidebar, pill tabs, login hero).

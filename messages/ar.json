@@ -802,7 +802,8 @@
     "adapter_maystro": "Maystro Delivery (مايسترو)",
     "linkProducts": "ربط المنتجات",
     "linkProductsHelp": "اختر لكل منتج المنتج المقابل في متجرك عند شركة التوصيل (مخزونه). الأسماء المتطابقة مملوءة مسبقاً: تحقق منها.",
-    "notLinked": "غير مربوط"
+    "notLinked": "غير مربوط",
+    "adapter_ecomdelivery": "E-com Delivery (إيكوم ديليفري)"
   },
   "notifications": {
     "title": "الإشعارات",
