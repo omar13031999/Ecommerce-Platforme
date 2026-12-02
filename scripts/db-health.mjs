@@ -56,6 +56,17 @@ try {
   // idle_in_transaction_session_timeout 20s. Nothing is changed or reloaded at build time anymore:
   // every reload of the API schema cache is a chance for PGRST002 on the small instance.
   await q('api role settings', `select rolname, rolconfig from pg_roles where rolname in ('authenticator','anon','authenticated','service_role')`);
+  // Owner-approved final fix, ONE TIME (marker): role settings only apply to new sessions, and the API's
+  // pool still held old sessions stuck "idle in transaction" (no 20 s limit) that block it (PGRST002/003).
+  // Close the non-running API sessions once; PostgREST reopens them with the new limits.
+  const marker = 'ops-api-pool-recycle-2026-12-02';
+  const done = (await client.query('select 1 from public._app_migrations where name = $1', [marker]).catch(() => ({ rowCount: 1 }))).rowCount;
+  if (!done) {
+    await q('recycle API sessions (once)', `select pid, state, pg_terminate_backend(pid) as ended from pg_stat_activity
+      where usename='authenticator' and backend_type='client backend' and pid<>pg_backend_pid()
+        and (state='idle' or state like 'idle in transaction%')`);
+    await client.query('insert into public._app_migrations (name) values ($1) on conflict do nothing', [marker]);
+  }
 } catch (e) {
   log('could not connect:', e.message);
 } finally {
