@@ -43,6 +43,10 @@ try {
   await q('settings', `select name, setting from pg_settings where name in ('idle_in_transaction_session_timeout','statement_timeout','lock_timeout','max_connections')`);
   await q('pg_net queue', `select (select count(*) from net.http_request_queue) as queued, (select count(*) from net._http_response) as responses`);
   await q('pg_cron last hour', `select status, count(*) from cron.job_run_details where start_time > now()-interval '1 hour' group by 1`);
+  await q('api role settings', `select rolname, rolconfig from pg_roles where rolname in ('authenticator','anon','authenticated','service_role')`);
+  // PostgREST (Supabase API) answers PGRST002 when it cannot (re)load its schema cache: ask it to reload.
+  await q('postgrest schema reload', `select pg_notify('pgrst', 'reload schema') as sent`);
+  await q('postgrest config reload', `select pg_notify('pgrst', 'reload config') as sent`);
 } catch (e) {
   log('could not connect:', e.message);
 } finally {
