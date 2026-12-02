@@ -35,9 +35,9 @@ try {
       and now()-coalesce(xact_start,query_start) > interval '10 seconds' order by secs desc limit 20`);
   await q('lock waits', `select count(*) as waiting from pg_locks where not granted`);
   await q('open transactions', `select pid, usename, state, extract(epoch from now()-xact_start)::int as xact_secs, extract(epoch from now()-state_change)::int as idle_secs,
-      pg_blocking_pids(pid) as blocked_by, left(regexp_replace(query,'\s+',' ','g'),200) as last_query
+      pg_blocking_pids(pid) as blocked_by, left(regexp_replace(query,'\\s+',' ','g'),200) as last_query
     from pg_stat_activity where pid<>pg_backend_pid() and xact_start is not null and backend_type='client backend' order by xact_start limit 20`);
-  await q('blocked queries', `select a.pid, pg_blocking_pids(a.pid) as blocked_by, left(regexp_replace(a.query,'\s+',' ','g'),160) as query
+  await q('blocked queries', `select a.pid, pg_blocking_pids(a.pid) as blocked_by, left(regexp_replace(a.query,'\\s+',' ','g'),160) as query
     from pg_stat_activity a where cardinality(pg_blocking_pids(a.pid)) > 0`);
   await q('job leases', `select name, holder, expires_at, expires_at < now() as expired from public.job_leases order by name`);
   await q('settings', `select name, setting from pg_settings where name in ('idle_in_transaction_session_timeout','statement_timeout','lock_timeout','max_connections')`);
