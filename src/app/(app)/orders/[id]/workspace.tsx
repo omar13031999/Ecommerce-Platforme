@@ -1,5 +1,5 @@
 'use client';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
@@ -65,8 +65,17 @@ export function ConfirmationWorkspace({
   };
   const warn = (k: keyof typeof missing) => (missing[k] ? 'border-warning ring-1 ring-warning/40' : '');
 
-  /** Saves customer + products; returns the new version (or null on error). */
-  async function save(): Promise<number | null> {
+  /**
+   * Saves customer + products; returns the new version (or null on error). Single flight: repeated
+   * clicks (Save / status buttons) while a save is running share it instead of sending parallel
+   * updates of the same order, which used to pile up on its row lock and exhaust the API pool.
+   */
+  const inFlight = useRef<Promise<number | null> | null>(null);
+  function save(): Promise<number | null> {
+    if (!inFlight.current) inFlight.current = doSave().finally(() => { inFlight.current = null; });
+    return inFlight.current;
+  }
+  async function doSave(): Promise<number | null> {
     if (!dirty) return currentVersion;
     setSaving(true);
     try {

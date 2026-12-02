@@ -28,18 +28,25 @@ export function StatusActions({ orderId, status, version, isManager, beforeChang
   const { run, pending } = useAction();
   const [note, setNote] = useState('');
   const [manual, setManual] = useState<string>('');
+  const [saving, setSaving] = useState(false);
   const next = nextNoAnswer(status);
 
   const apply = async (s: ConfirmationStatus) => {
+    if (saving || pending) return; // one status change at a time
     if (s === 'confirmed' && confirmBlockers?.length) {
       toast.error(t('orders.completeBeforeConfirm', { fields: confirmBlockers.join(', ') }));
       return;
     }
     let v = version;
     if (beforeChange) {
-      const saved = await beforeChange();
-      if (saved === null) return;
-      v = saved;
+      setSaving(true);
+      try {
+        const saved = await beforeChange();
+        if (saved === null) return;
+        v = saved;
+      } finally {
+        setSaving(false);
+      }
     }
     run(() => changeConfirmationStatus({ orderId, status: s, note, version: v }), {
       success: t(`confirmation.${s}`),
@@ -50,12 +57,12 @@ export function StatusActions({ orderId, status, version, isManager, beforeChang
   return (
     <div className="grid gap-3">
       <div className="flex flex-wrap gap-2">
-        <Button variant="success" disabled={pending || status === 'confirmed'} onClick={() => void apply('confirmed')}><Check />{t('orders.markConfirmed')}</Button>
-        {next ? <Button variant="warning" disabled={pending} onClick={() => void apply(next)}><PhoneMissed />{t('orders.noAnswerNext')} ({next.slice(-1)})</Button> : null}
-        <Button variant="outline" disabled={pending || status === 'unreachable'} onClick={() => void apply('unreachable')}><PhoneOff />{t('orders.markUnreachable')}</Button>
+        <Button variant="success" disabled={pending || saving || status === 'confirmed'} onClick={() => void apply('confirmed')}><Check />{t('orders.markConfirmed')}</Button>
+        {next ? <Button variant="warning" disabled={pending || saving} onClick={() => void apply(next)}><PhoneMissed />{t('orders.noAnswerNext')} ({next.slice(-1)})</Button> : null}
+        <Button variant="outline" disabled={pending || saving || status === 'unreachable'} onClick={() => void apply('unreachable')}><PhoneOff />{t('orders.markUnreachable')}</Button>
         <PostponeDialog orderId={orderId} version={version} beforeChange={beforeChange} />
-        <Button variant="outline" disabled={pending || status === 'duplicate'} onClick={() => void apply('duplicate')}><Copy />{t('orders.markDuplicate')}</Button>
-        <Button variant="destructive" disabled={pending || status === 'cancelled'} onClick={() => void apply('cancelled')}><Ban />{t('orders.markCancelled')}</Button>
+        <Button variant="outline" disabled={pending || saving || status === 'duplicate'} onClick={() => void apply('duplicate')}><Copy />{t('orders.markDuplicate')}</Button>
+        <Button variant="destructive" disabled={pending || saving || status === 'cancelled'} onClick={() => void apply('cancelled')}><Ban />{t('orders.markCancelled')}</Button>
       </div>
       <Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('orders.statusNote')} maxLength={4000} rows={2} />
       {isManager ? (
