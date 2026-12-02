@@ -29,9 +29,14 @@ const sqlLiteral = (s) => `'${String(s).replace(/'/g, "''")}'`;
 
 try {
   await client.connect();
-  await client.query('create table if not exists public._app_migrations (name text primary key, applied_at timestamptz not null default now())');
-  await client.query('alter table public._app_migrations enable row level security');
-  await client.query('revoke all on public._app_migrations from anon, authenticated').catch(() => {});
+  // DDL makes Supabase's API (PostgREST) reload its schema cache, which can fail on the small instance
+  // (PGRST002 for every request): only run DDL when something actually has to change.
+  const hasTable = (await client.query("select to_regclass('public._app_migrations') is not null as ok")).rows[0].ok;
+  if (!hasTable) {
+    await client.query('create table public._app_migrations (name text primary key, applied_at timestamptz not null default now())');
+    await client.query('alter table public._app_migrations enable row level security');
+    await client.query('revoke all on public._app_migrations from anon, authenticated').catch(() => {});
+  }
 
   const dir = path.join(process.cwd(), 'supabase', 'migrations');
   const files = (await readdir(dir)).filter((f) => f.endsWith('.sql')).sort();
@@ -57,14 +62,20 @@ try {
   const secret = process.env.CRON_SECRET;
   if (appUrl && secret) {
     try {
-      await client.query('create extension if not exists pg_cron');
-      await client.query('create extension if not exists pg_net');
+      const ext = (await client.query("select count(*)::int as n from pg_extension where extname in ('pg_cron','pg_net')")).rows[0].n;
+      if (ext < 2) {
+        await client.query('create extension if not exists pg_cron');
+        await client.query('create extension if not exists pg_net');
+      }
       const existing = await client.query("select id from vault.secrets where name = 'app_cron_secret'");
       if (existing.rowCount) await client.query('select vault.update_secret($1, $2)', [existing.rows[0].id, secret]);
       else await client.query("select vault.create_secret($1, 'app_cron_secret')", [secret]);
       const target = `${appUrl.replace(/\/$/, '')}/api/cron`;
       const command = `select net.http_get(url := ${sqlLiteral(target)}, headers := jsonb_build_object('Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'app_cron_secret')), timeout_milliseconds := 120000)`;
-      await client.query("select cron.schedule('app-jobs', '*/5 * * * *', $1)", [command]);
+      const job = await client.query("select command, schedule from cron.job where jobname = 'app-jobs'");
+      if (job.rows[0]?.command !== command || job.rows[0]?.schedule !== '*/5 * * * *') {
+        await client.query("select cron.schedule('app-jobs', '*/5 * * * *', $1)", [command]);
+      }
       log('scheduler: every 5 minutes ->', target);
     } catch (e) {
       log('scheduler not configured:', e.message);
