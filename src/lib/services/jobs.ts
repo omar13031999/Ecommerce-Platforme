@@ -8,18 +8,38 @@ import { syncAdAccount } from './meta-sync';
 type JobResult = { job: string; ok: boolean; skipped?: string; result?: unknown; error?: string };
 
 /** Run `fn` only if no other instance holds the lease (overlapping cron calls). */
-async function withLease(name: string, ttlSeconds: number, fn: () => Promise<unknown>): Promise<JobResult> {
+const RUN_BUDGET_MS = 250_000; // Vercel kills the function at 300 s
+let runDeadline = 0;
+
+/** Rejects when `ms` elapse; the job keeps no lease past its own TTL anyway. */
+function timeLimit<T>(p: Promise<T>, ms: number, name: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error(`timeout after ${Math.round(ms / 1000)} s`)), ms);
+    p.then((v) => { clearTimeout(t); resolve(v); }, (e) => { clearTimeout(t); reject(e); });
+  }).catch((e) => { if (/^timeout after/.test((e as Error).message)) console.error(`[cron] job ${name} too slow: ${(e as Error).message}`); throw e; });
+}
+
+async function withLease(name: string, ttlSeconds: number, fn: () => Promise<unknown>, budgetMs = 60_000): Promise<JobResult> {
+  const left = runDeadline - Date.now();
+  if (left < 5_000) return { job: name, ok: true, skipped: 'no_time_left' };
   const db = createAdminClient();
   const holder = randomUUID();
   const { data: acquired } = await db.rpc('acquire_job_lease', { p_name: name, p_holder: holder, p_ttl_seconds: ttlSeconds });
   if (!acquired) return { job: name, ok: true, skipped: 'locked' };
+  const started = Date.now();
+  let timedOut = false;
   try {
-    return { job: name, ok: true, result: await fn() };
+    const result = await timeLimit(fn(), Math.min(budgetMs, left), name);
+    const ms = Date.now() - started;
+    if (ms > 20_000) console.warn(`[cron] job ${name} took ${Math.round(ms / 1000)} s`);
+    return { job: name, ok: true, result };
   } catch (e) {
+    timedOut = /^timeout after/.test((e as Error).message);
     console.error(`[job:${name}]`, e);
     return { job: name, ok: false, error: (e as Error).message };
   } finally {
-    await db.rpc('release_job_lease', { p_name: name, p_holder: holder });
+    // A job that is still running in the background keeps its lease until the TTL: no overlap.
+    if (!timedOut) await db.rpc('release_job_lease', { p_name: name, p_holder: holder });
   }
 }
 
@@ -38,6 +58,7 @@ async function settled<T>(items: string[], fn: (id: string) => Promise<T>) {
 /** Entry point for the scheduler (cron hits /api/cron every few minutes). */
 export async function runScheduledJobs(only?: string[]): Promise<JobResult[]> {
   const db = createAdminClient();
+  runDeadline = Date.now() + RUN_BUDGET_MS;
   const want = (j: string) => !only?.length || only.includes(j);
   const results: JobResult[] = [];
 
@@ -56,7 +77,7 @@ export async function runScheduledJobs(only?: string[]): Promise<JobResult[]> {
     }));
   }
   if (want('sheets')) {
-    results.push(await withLease('sheets', 600, async () => settled(await dueSheetSources(), (id) => syncSheetSource(id, 'schedule'))));
+    results.push(await withLease('sheets', 600, async () => settled(await dueSheetSources(), (id) => syncSheetSource(id, 'schedule')), 120_000));
   }
   if (want('delivery_poll')) {
     results.push(await withLease('delivery_poll', 900, async () => {

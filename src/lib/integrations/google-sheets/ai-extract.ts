@@ -46,7 +46,7 @@ export function aiExtractionAvailable(): boolean {
 
 async function aiClient(): Promise<{ client: Anthropic; model: string; direct: boolean } | null> {
   const key = directKey();
-  if (key) return { client: new Anthropic({ apiKey: key }), model: process.env.AI_EXTRACT_MODEL?.trim() || DIRECT_DEFAULT_MODEL, direct: true };
+  if (key) return { client: new Anthropic({ apiKey: key, timeout: 45_000, maxRetries: 1 }), model: process.env.AI_EXTRACT_MODEL?.trim() || DIRECT_DEFAULT_MODEL, direct: true };
   let token = process.env.AI_GATEWAY_API_KEY?.trim() || null;
   if (!token) {
     try {
@@ -57,7 +57,7 @@ async function aiClient(): Promise<{ client: Anthropic; model: string; direct: b
     }
   }
   if (!token) return null;
-  return { client: new Anthropic({ apiKey: token, baseURL: GATEWAY_URL }), model: process.env.AI_EXTRACT_MODEL?.trim() || workingGatewayModel || GATEWAY_DEFAULT_MODEL, direct: false };
+  return { client: new Anthropic({ apiKey: token, baseURL: GATEWAY_URL, timeout: 45_000, maxRetries: 1 }), model: process.env.AI_EXTRACT_MODEL?.trim() || workingGatewayModel || GATEWAY_DEFAULT_MODEL, direct: false };
 }
 
 const ExtractedRow = z.object({
@@ -123,7 +123,9 @@ export async function extractRowsWithAI(
     { type: 'text', text: catalogBlock(catalog), cache_control: { type: 'ephemeral' } },
   ];
 
+  const deadline = Date.now() + 90_000; // the rest waits for the next sync (cron must finish in time)
   for (let i = 0; i < rows.length; i += ROWS_PER_REQUEST) {
+    if (Date.now() > deadline) { errors.push('ai_time_budget: remaining rows next sync'); break; }
     const batch = rows.slice(i, i + ROWS_PER_REQUEST);
     const input = batch.map((r) => ({ row: r.row, cells: Object.fromEntries(Object.entries(r.cells).filter(([, v]) => String(v ?? '').trim())) }));
     try {

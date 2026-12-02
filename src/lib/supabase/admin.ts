@@ -14,6 +14,8 @@ export function createAdminClient(): SupabaseClient {
   const env = serverEnv();
   admin = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, {
     auth: { persistSession: false, autoRefreshToken: false },
+    // Never wait forever on the database (a hung request used to block the whole cron run).
+    global: { fetch: (input, init) => fetch(input, { ...init, signal: init?.signal ?? AbortSignal.timeout(30_000) }) },
   });
   return admin;
 }
