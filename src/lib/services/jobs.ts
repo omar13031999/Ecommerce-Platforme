@@ -24,7 +24,11 @@ async function withLease(name: string, ttlSeconds: number, fn: () => Promise<unk
   if (left < 5_000) return { job: name, ok: true, skipped: 'no_time_left' };
   const db = createAdminClient();
   const holder = randomUUID();
-  const { data: acquired } = await db.rpc('acquire_job_lease', { p_name: name, p_holder: holder, p_ttl_seconds: ttlSeconds });
+  const { data: acquired, error: leaseErr } = await db.rpc('acquire_job_lease', { p_name: name, p_holder: holder, p_ttl_seconds: ttlSeconds });
+  if (leaseErr) {
+    console.error(`[cron] lease ${name} failed:`, leaseErr.message ?? leaseErr, leaseErr.code ?? '', leaseErr.details ?? '');
+    return { job: name, ok: false, error: `lease: ${leaseErr.message ?? 'error'}` };
+  }
   if (!acquired) return { job: name, ok: true, skipped: 'locked' };
   const started = Date.now();
   let timedOut = false;
