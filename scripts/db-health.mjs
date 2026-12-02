@@ -52,6 +52,9 @@ try {
   const t0 = Date.now();
   await q('catalog probe', `select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public'`);
   log('catalog probe ms', Date.now() - t0);
+  // Owner-approved (2026-12-02): PostgREST loads its schema cache as "authenticator", limited to 8 s;
+  // when slower, the whole API answers PGRST002. Give it 30 s.
+  await q('authenticator timeout', `alter role authenticator set statement_timeout = '30s'`);
   await q('api role settings', `select rolname, rolconfig from pg_roles where rolname in ('authenticator','anon','authenticated','service_role')`);
   // PostgREST (Supabase API) answers PGRST002 when it cannot (re)load its schema cache: ask it to reload.
   await q('postgrest schema reload', `select pg_notify('pgrst', 'reload schema') as sent`);
