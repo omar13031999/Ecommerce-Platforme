@@ -1,0 +1,43 @@
+#!/usr/bin/env node
+/**
+ * Build-time database health report — READ ONLY, never fails the build. Prints the database size,
+ * biggest tables, connections, long or blocked queries, lock waits and the pg_cron / pg_net queues,
+ * so a slow or blocked Supabase instance can be diagnosed from the Vercel build logs.
+ */
+import pg from 'pg';
+
+const url = process.env.POSTGRES_URL_NON_POOLING || process.env.POSTGRES_URL || process.env.DATABASE_URL;
+if (!url) process.exit(0);
+const log = (...a) => console.log('[db-health]', ...a);
+const client = new pg.Client({
+  connectionString: url.replace(/([?&])sslmode=[^&]*&?/g, '$1').replace(/[?&]$/, ''),
+  ssl: process.env.PGSSLMODE === 'disable' ? false : { rejectUnauthorized: false },
+  statement_timeout: 60000,
+  connectionTimeoutMillis: 30000,
+});
+const q = async (label, sql) => {
+  try {
+    const { rows } = await client.query(sql);
+    log(label, JSON.stringify(rows));
+  } catch (e) {
+    log(label, 'ERROR', e.message);
+  }
+};
+try {
+  await client.connect();
+  await q('database size', `select pg_size_pretty(pg_database_size(current_database())) as size`);
+  await q('biggest tables', `select n.nspname||'.'||c.relname as t, pg_size_pretty(pg_total_relation_size(c.oid)) as size, c.reltuples::bigint as rows
+    from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind='r' order by pg_total_relation_size(c.oid) desc limit 15`);
+  await q('connections', `select state, backend_type, usename, count(*) from pg_stat_activity group by 1,2,3 order by 4 desc`);
+  await q('long or waiting queries', `select pid, usename, state, wait_event_type, wait_event,
+      extract(epoch from now()-coalesce(xact_start,query_start))::int as secs, left(regexp_replace(query,'\\s+',' ','g'),200) as query
+    from pg_stat_activity where pid<>pg_backend_pid() and backend_type='client backend' and state<>'idle'
+      and now()-coalesce(xact_start,query_start) > interval '10 seconds' order by secs desc limit 20`);
+  await q('lock waits', `select count(*) as waiting from pg_locks where not granted`);
+  await q('pg_net queue', `select (select count(*) from net.http_request_queue) as queued, (select count(*) from net._http_response) as responses`);
+  await q('pg_cron last hour', `select status, count(*) from cron.job_run_details where start_time > now()-interval '1 hour' group by 1`);
+} catch (e) {
+  log('could not connect:', e.message);
+} finally {
+  await client.end().catch(() => {});
+}
