@@ -55,6 +55,13 @@ try {
   // Owner-approved (2026-12-02): PostgREST loads its schema cache as "authenticator", limited to 8 s;
   // when slower, the whole API answers PGRST002. Give it 30 s.
   await q('authenticator timeout', `alter role authenticator set statement_timeout = '30s'`);
+  // Owner-approved permanent fix (PGRST003 pool exhaustion): API connections left "idle in transaction
+  // (aborted)" kept their row locks and pool slots forever. Postgres now closes any session idle inside a
+  // transaction for more than 20 s (PostgREST reconnects by itself), so locks and slots are always released.
+  await q('authenticator idle-in-transaction timeout', `alter role authenticator set idle_in_transaction_session_timeout = '20s'`);
+  await q('release stuck API transactions', `select pid, state, extract(epoch from now()-state_change)::int as idle_secs, pg_terminate_backend(pid) as ended
+    from pg_stat_activity where usename='authenticator' and backend_type='client backend' and pid<>pg_backend_pid()
+      and state like 'idle in transaction%' and now()-state_change > interval '20 seconds'`);
   await q('api role settings', `select rolname, rolconfig from pg_roles where rolname in ('authenticator','anon','authenticated','service_role')`);
   // PostgREST (Supabase API) answers PGRST002 when it cannot (re)load its schema cache: ask it to reload.
   await q('postgrest schema reload', `select pg_notify('pgrst', 'reload schema') as sent`);
