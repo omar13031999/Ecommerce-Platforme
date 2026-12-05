@@ -57,6 +57,20 @@ describe('AgentCrm', () => {
     expect(html).toContain('max-md:grid'); // card layout on phones
     expect(html).toContain('border-warning'); // address / commune missing
   });
+  it('shows a red duplicate badge linking the earlier order', async () => {
+    const { AgentCrm } = await import('@/app/(app)/orders/crm/agent-crm');
+    const html = renderToString(
+      <NextIntlClientProvider locale="ar" messages={ar} timeZone="Africa/Algiers">
+        <AgentCrm rows={[{ ...row, possible_duplicate_of: 'o0' }]} catalog={[]} wilayas={[]} communes={[]} history={{}}
+          duplicates={{ o0: { id: 'o0', reference: 10100, confirmation_status: 'confirmed', ordered_at: '2026-12-04T09:00:00Z', visible: true } }}
+          currentUserId="u1" isManager={false} />
+      </NextIntlClientProvider>,
+    );
+    expect(html).toContain('مكررة');
+    expect(html).toContain('10100');
+    expect(html).toContain('href="/orders/o0"');
+    expect(html).toContain('bg-red-600');
+  });
   it('is read-only for an order assigned to someone else', async () => {
     const html = await render('ar', 'u2');
     expect(html).not.toContain('<input');

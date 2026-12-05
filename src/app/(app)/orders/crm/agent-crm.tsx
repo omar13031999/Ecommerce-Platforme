@@ -28,6 +28,8 @@ export type CrmRow = {
   order_items: CrmItem[];
 };
 export type CrmCatalogItem = { id: string; name: string; selling_price: number };
+/** The earlier order a line probably duplicates (same phone, last 7 days). `visible`: this user can open it. */
+export type CrmDuplicate = { id: string; reference: number; confirmation_status: ConfirmationStatus; ordered_at: string; visible: boolean };
 
 const PLACEHOLDER_NAME = 'Client sans nom';
 const EDITABLE_DELIVERY: DeliveryStatus[] = ['not_submitted', 'submission_failed'];
@@ -51,9 +53,9 @@ function draftOf(r: CrmRow): Draft {
  * wilaya, commune, product, price, total, actions). On a phone every line becomes a card with the
  * same fields, so nothing has to be scrolled sideways.
  */
-export function AgentCrm({ rows, catalog, wilayas, communes, history, currentUserId, isManager }: {
+export function AgentCrm({ rows, catalog, wilayas, communes, history, duplicates = {}, currentUserId, isManager }: {
   rows: CrmRow[]; catalog: CrmCatalogItem[]; wilayas: { code: number; name: string }[]; communes: CommuneOption[];
-  history: Record<string, PhoneHistory>; currentUserId: string; isManager: boolean;
+  history: Record<string, PhoneHistory>; duplicates?: Record<string, CrmDuplicate>; currentUserId: string; isManager: boolean;
 }) {
   const t = useTranslations();
   if (!rows.length) return <p className="p-8 text-center text-sm text-muted-foreground">{t('crm.empty')}</p>;
@@ -73,7 +75,7 @@ export function AgentCrm({ rows, catalog, wilayas, communes, history, currentUse
         <tbody className="max-md:grid max-md:gap-3">
           {rows.map((r) => (
             <CrmLine key={`${r.id}:${r.version}`} row={r} catalog={catalog} wilayas={wilayas} communes={communes}
-              history={history[normalizePhone(r.phone)]} canWork={(isManager || r.assigned_to === currentUserId) && EDITABLE_DELIVERY.includes(r.delivery_status)}
+              history={history[normalizePhone(r.phone)]} duplicate={r.possible_duplicate_of ? duplicates[r.possible_duplicate_of] ?? null : null} canWork={(isManager || r.assigned_to === currentUserId) && EDITABLE_DELIVERY.includes(r.delivery_status)}
               isManager={isManager} />
           ))}
         </tbody>
@@ -91,9 +93,9 @@ function Cell({ label, className, children }: { label: string; className?: strin
   );
 }
 
-function CrmLine({ row, catalog, wilayas, communes, history, canWork, isManager }: {
+function CrmLine({ row, catalog, wilayas, communes, history, duplicate = null, canWork, isManager }: {
   row: CrmRow; catalog: CrmCatalogItem[]; wilayas: { code: number; name: string }[]; communes: CommuneOption[];
-  history: PhoneHistory | undefined; canWork: boolean; isManager: boolean;
+  history: PhoneHistory | undefined; duplicate?: CrmDuplicate | null; canWork: boolean; isManager: boolean;
 }) {
   const t = useTranslations();
   const locale = useLocale() as AppLocale;
@@ -194,16 +196,16 @@ function CrmLine({ row, catalog, wilayas, communes, history, canWork, isManager 
   return (
     <tr className={cn('align-middle md:hover:bg-muted/40',
       'max-md:grid max-md:grid-cols-2 max-md:gap-x-3 max-md:gap-y-2.5 max-md:rounded-xl max-md:border max-md:bg-card max-md:p-3 max-md:shadow-sm',
-      dirty && 'bg-warning/5')}>
+      dirty && 'bg-warning/5', row.possible_duplicate_of && 'max-md:border-2 max-md:border-red-500 md:bg-red-50/60 dark:md:bg-red-950/30')}>
       {/* Name (+ reference & flags) */}
       <Cell label={t('orders.customerName')} className="max-md:col-span-2 md:min-w-36">
         <div className="mb-1 flex items-center gap-1.5 text-[11px] text-muted-foreground">
           <Link href={`/orders/${row.id}`} className="font-semibold text-primary hover:underline">#{row.reference}</Link>
           <span>{formatDateTime(row.ordered_at, locale)}</span>
           {row.needs_review ? <AlertTriangle className="size-3.5 text-warning" aria-label={t('orders.needsReview')} /> : null}
-          {row.possible_duplicate_of ? <Copy className="size-3.5" aria-label={t('orders.possibleDuplicate')} /> : null}
           {row.customer_blocked ? <span title={t('orders.blockedCustomer')}>⛔</span> : null}
         </div>
+        {row.possible_duplicate_of ? <DuplicateBadge duplicate={duplicate} /> : null}
         {canWork
           ? <Input className={cn('h-9', warn(!d.customer_name.trim()))} value={d.customer_name} placeholder={PLACEHOLDER_NAME} onChange={(e) => set('customer_name', e.target.value)} />
           : <span className="font-medium">{row.customer_name}</span>}
@@ -353,4 +355,26 @@ function CrmLine({ row, catalog, wilayas, communes, history, canWork, isManager 
       </Cell>
     </tr>
   );
+}
+
+/** Red "duplicate" badge: same phone ordered in the last 7 days; opens the earlier order when allowed. */
+function DuplicateBadge({ duplicate }: { duplicate: CrmDuplicate | null }) {
+  const t = useTranslations();
+  const locale = useLocale() as AppLocale;
+  const body = (
+    <>
+      <Copy className="size-3.5 shrink-0" />
+      <span className="font-semibold">{t('crm.duplicate')}</span>
+      {duplicate ? (
+        <span className="truncate font-normal">
+          {t('crm.duplicateOf', { ref: duplicate.reference })} · {t(`confirmation.${duplicate.confirmation_status}`)} · {formatDateTime(duplicate.ordered_at, locale)}
+        </span>
+      ) : null}
+      {duplicate?.visible ? <ExternalLink className="ms-auto size-3.5 shrink-0" /> : null}
+    </>
+  );
+  const cls = 'mb-1.5 flex w-full min-w-0 items-center gap-1.5 rounded-md bg-red-600 px-2 py-1 text-[11px] text-white shadow-sm';
+  return duplicate?.visible
+    ? <Link href={`/orders/${duplicate.id}`} className={cn(cls, 'hover:bg-red-700')} title={t('crm.duplicateHint')}>{body}</Link>
+    : <div className={cls} title={t('crm.duplicateHint')}>{body}</div>;
 }

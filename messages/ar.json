@@ -917,6 +917,9 @@
     "searchPlaceholder": "الاسم، الهاتف، رقم الطلبية…",
     "week": "الأسبوع",
     "month": "الشهر",
-    "allStatuses": "كل الحالات"
+    "allStatuses": "كل الحالات",
+    "duplicate": "مكررة",
+    "duplicateOf": "من #{ref}",
+    "duplicateHint": "نفس رقم الهاتف طلب خلال آخر 7 أيام"
   }
 }

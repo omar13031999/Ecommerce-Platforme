@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils';
 import { CONFIRMATION_STATUSES } from '@/lib/domain/statuses';
 import { Pagination } from '@/components/app/pagination';
 import type { AppLocale } from '@/lib/format';
-import { AgentCrm, type CrmRow } from './agent-crm';
+import { AgentCrm, type CrmDuplicate, type CrmRow } from './agent-crm';
 import { CrmToolbar } from './crm-toolbar';
 import { normalizePhone, type PhoneHistory } from './crm-status';
 
@@ -39,6 +39,26 @@ async function phoneHistory(phones: string[]): Promise<Record<string, PhoneHisto
     return out;
   } catch {
     return {}; // the history is a hint; never block the list
+  }
+}
+
+/**
+ * Earlier orders that lines probably duplicate: reference, status and date only (read with the
+ * service role so a confirmer sees it even when the earlier order belongs to someone else);
+ * `visible` says whether this user may open it.
+ */
+async function duplicateInfo(supabase: SupabaseClient, ids: string[]): Promise<Record<string, CrmDuplicate>> {
+  const keys = [...new Set(ids)];
+  if (!keys.length) return {};
+  try {
+    const [all, mine] = await Promise.all([
+      createAdminClient().from('orders').select('id, reference, confirmation_status, ordered_at').in('id', keys),
+      supabase.from('orders').select('id').in('id', keys),
+    ]);
+    const visible = new Set(((mine.data ?? []) as { id: string }[]).map((r) => r.id));
+    return Object.fromEntries(((all.data ?? []) as Omit<CrmDuplicate, 'visible'>[]).map((r) => [r.id, { ...r, visible: visible.has(r.id) }]));
+  } catch {
+    return {};
   }
 }
 
@@ -75,11 +95,12 @@ export async function CrmOrders({ session, supabase, sp, preview }: { session: S
     { key: 'closed', href: `/orders?${keep}view=closed&sort=updated_at&dir=desc`, label: t('orders.tabClosed'), count: counts[3]! },
   ];
 
-  const [products, wilayas, communes, history] = await Promise.all([
+  const [products, wilayas, communes, history, duplicates] = await Promise.all([
     supabase.from('products').select('id, name, selling_price').eq('is_archived', false).order('name'),
     supabase.from('wilayas').select('code, name_fr, name_ar').order('code'),
     loadCommunes(supabase),
     phoneHistory(rows.map((r) => normalizePhone(r.phone))),
+    duplicateInfo(supabase, rows.flatMap((r) => (r.possible_duplicate_of ? [r.possible_duplicate_of] : []))),
   ]);
 
   return (
@@ -107,6 +128,7 @@ export async function CrmOrders({ session, supabase, sp, preview }: { session: S
           wilayas={(wilayas.data ?? []).map((w) => ({ code: w.code, name: locale === 'ar' ? w.name_ar : w.name_fr }))}
           communes={communes.data ?? []}
           history={history}
+          duplicates={duplicates}
           currentUserId={session.userId}
           isManager={session.can('orders.manage')}
         />

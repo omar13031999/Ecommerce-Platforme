@@ -917,6 +917,9 @@
     "searchPlaceholder": "Nom, téléphone, n° de commande…",
     "week": "Semaine",
     "month": "Mois",
-    "allStatuses": "Tous les statuts"
+    "allStatuses": "Tous les statuts",
+    "duplicate": "Doublon",
+    "duplicateOf": "de #{ref}",
+    "duplicateHint": "Même numéro de téléphone commandé dans les 7 derniers jours"
   }
 }
