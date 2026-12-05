@@ -256,6 +256,7 @@ export function rowsToOrders(
 
 const REVIEW_LABELS: Record<string, string> = {
   customer_name: 'nom', phone: 'téléphone', product_name: 'produit', wilaya: 'wilaya', product_price: 'prix', commune: 'commune', address: 'adresse',
+  wilaya_commune: 'wilaya ≠ commune (à vérifier)', delivery_fee: 'prix de livraison',
 };
 export function reviewReason(fields: Set<string>): string {
   return `Import incomplet — à compléter : ${[...fields].map((f) => REVIEW_LABELS[f] ?? f).join(', ')}`;

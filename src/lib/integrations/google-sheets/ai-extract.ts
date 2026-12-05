@@ -66,6 +66,7 @@ const ExtractedRow = z.object({
   phone: z.string().nullable().describe('Main phone, digits only, Algerian format starting with 0 (e.g. 0555123456)'),
   phone2: z.string().nullable(),
   wilaya_code: z.number().int().nullable().describe('Algerian wilaya code 1-58'),
+  wilaya_name: z.string().nullable().optional().describe('The wilaya exactly as written in the row (name or number)'),
   commune: z.string().nullable().describe('Commune name in Latin script (official French spelling)'),
   address: z.string().nullable(),
   delivery_type: z.enum(['home', 'stopdesk']),
@@ -93,10 +94,13 @@ Rules:
 - phone: Algerian numbers. Remove spaces, dots, "+213"/"00213" (replace by 0). Mobile = 10 digits starting 05/06/07; fixed = 9 digits starting 02-04. A second number goes to phone2.
 - customer_name: the person's name only (no phone, no city). Keep Arabic names in Arabic.
 - wilaya_code: 1-58 (the 58 Algerian wilayas, e.g. 16 Alger, 31 Oran, 25 Constantine, 9 Blida, 8 Béchar). Accept names in Arabic, French, with typos, or the number.
+- wilaya_name: copy the wilaya text exactly as it appears in the row (e.g. "El Bayadh", "سعيدة", "16"); it is checked against the official list.
 - commune: Latin-script official French spelling used by Algerian delivery companies (transliterate from Arabic, e.g. "باب الزوار" -> "Bab Ezzouar"). Never put a delivery type, wilaya or address in it.
 - delivery_type: "stopdesk" when the row says office/bureau/agence/stop desk/مكتب/التوصيل للمكتب, otherwise "home".
 - products: one entry per product; quantity defaults to 1. If a catalogue product clearly matches (same model and size), use its exact name and reference.
 - unit_price / total_amount / delivery_fee: numbers in DZD (accept "4 500 DA", "4.500", "4500دج").
+- unit_price is the product price WITHOUT delivery. A "Total"/"Total Price" column is the amount to collect and usually includes delivery: put it in total_amount, never in unit_price.
+- delivery_fee is the delivery price only (typically 0-2000 DA). Columns can be shifted: if the "delivery" column holds the product price (e.g. 8600) and another holds a small amount (e.g. 650), the small one is the delivery fee.
 - notes: useful remarks only; do not repeat fields already extracted.`;
 
 function catalogBlock(catalog: { name: string; sku: string | null }[]): string {
