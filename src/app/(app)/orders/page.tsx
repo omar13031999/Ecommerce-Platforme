@@ -14,15 +14,10 @@ import { Card } from '@/components/ui/card';
 import { OrdersFilters } from './orders-filters';
 import { OrdersTable, type OrderRow } from './orders-table';
 import type { AppLocale } from '@/lib/format';
-import { CrmOrders } from './crm/crm-orders';
 
-export default async function OrdersPage({ searchParams }: { searchParams: Promise<OrderSearchParams & { crm?: string }> }) {
+export default async function OrdersPage({ searchParams }: { searchParams: Promise<OrderSearchParams> }) {
   const session = await requirePage();
-  const { crm, ...sp } = await searchParams;
-  // Confirmers get the simple CRM; the owner/managers keep the full table (and can preview the CRM with ?crm=1).
-  if (session.profile.role === 'agent' || crm === '1') {
-    return <CrmOrders session={session} supabase={await createClient()} sp={sp} preview={session.profile.role !== 'agent'} />;
-  }
+  const sp = await searchParams;
   const t = await getTranslations();
   const locale = (await getLocale()) as AppLocale;
   const supabase = await createClient();
@@ -69,11 +64,10 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   return (
     <div>
       <PageHeader
-        title={t('orders.title')}
-        actions={<>
-          <Link href="/orders?crm=1" className={buttonVariants({ variant: 'outline' })}>{t('crm.preview')}</Link>
-          {session.can('orders.create') ? <Link href="/orders/new" className={buttonVariants()}><Plus />{t('orders.new')}</Link> : null}
-        </>}
+        title={session.profile.role === 'agent' ? t('orders.myTitle') : t('orders.title')}
+        actions={session.can('orders.create') ? (
+          <Link href="/orders/new" className={buttonVariants()}><Plus />{t('orders.new')}</Link>
+        ) : null}
       />
       <QuickSearch />
       <nav className="mb-4 flex flex-wrap gap-1.5 rounded-xl border border-border/70 bg-card p-1.5 shadow-sm" aria-label={t('orders.title')}>

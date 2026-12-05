@@ -904,19 +904,5 @@
     "save": "Enregistrer",
     "changed": "Mot de passe modifié",
     "menu": "Mon compte"
-  },
-  "crm": {
-    "preview": "Vue confirmatrice",
-    "exitPreview": "Quitter la vue confirmatrice",
-    "check": "Check",
-    "ordersCount": "{n} commandes",
-    "newCustomer": "Nouveau client",
-    "empty": "Aucune commande",
-    "withDelivery": "livraison {fee} incluse",
-    "openOrder": "Ouvrir la fiche",
-    "searchPlaceholder": "Nom, téléphone, n° de commande…",
-    "week": "Semaine",
-    "month": "Mois",
-    "allStatuses": "Tous les statuts"
   }
 }
