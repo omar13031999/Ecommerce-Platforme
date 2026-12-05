@@ -904,5 +904,19 @@
     "save": "حفظ",
     "changed": "تم تغيير كلمة السر",
     "menu": "حسابي"
+  },
+  "crm": {
+    "preview": "واجهة المؤكِّدة",
+    "exitPreview": "الخروج من واجهة المؤكِّدة",
+    "check": "التحقق",
+    "ordersCount": "{n} طلبيات",
+    "newCustomer": "زبون جديد",
+    "empty": "لا توجد طلبيات",
+    "withDelivery": "منها التوصيل {fee}",
+    "openOrder": "فتح بطاقة الطلبية",
+    "searchPlaceholder": "الاسم، الهاتف، رقم الطلبية…",
+    "week": "الأسبوع",
+    "month": "الشهر",
+    "allStatuses": "كل الحالات"
   }
 }
