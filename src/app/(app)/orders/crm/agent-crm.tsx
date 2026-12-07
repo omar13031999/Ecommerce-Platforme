@@ -63,18 +63,18 @@ export function AgentCrm({ rows, catalog, wilayas, communes, history, duplicates
   if (!rows.length) return <p className="p-8 text-center text-sm text-muted-foreground">{t('crm.empty')}</p>;
   const heads = ['customerName', 'phone', 'check', 'status', 'address', 'deliveryType', 'wilaya', 'commune', 'product', 'unitPrice', 'totalAmount', 'actions'] as const;
   return (
-    <div className="md:overflow-x-auto">
-      <table className="w-full text-sm max-md:block">
-        <thead className="max-md:hidden">
+    <div className="overflow-x-auto max-md:-mx-4 max-md:border-y max-md:bg-card md:rounded-lg">
+      <table className="w-full min-w-[1150px] text-sm">
+        <thead>
           <tr className="bg-sidebar text-white">
             {heads.map((h) => (
-              <th key={h} className="whitespace-nowrap px-2 py-2.5 text-center text-xs font-semibold first:rounded-ss-lg last:rounded-se-lg">
+              <th key={h} className="whitespace-nowrap px-2 py-2.5 text-center text-xs font-semibold first:sticky first:start-0 first:z-20 first:bg-sidebar md:first:rounded-ss-lg md:last:rounded-se-lg">
                 {h === 'check' ? t('crm.check') : h === 'status' ? t('common.status') : h === 'actions' ? t('common.actions') : t(`orders.${h}`)}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody className="max-md:block max-md:divide-y max-md:overflow-hidden max-md:rounded-xl max-md:border max-md:bg-card max-md:shadow-sm">
+        <tbody>
           {rows.map((r) => (
             <CrmLine key={`${r.id}:${r.version}`} row={r} catalog={catalog} wilayas={wilayas} communes={communes} carriers={carriers}
               history={history[normalizePhone(r.phone)]} duplicate={r.possible_duplicate_of ? duplicates[r.possible_duplicate_of] ?? null : null} canWork={(isManager || r.assigned_to === currentUserId) && EDITABLE_DELIVERY.includes(r.delivery_status)}
@@ -86,10 +86,9 @@ export function AgentCrm({ rows, catalog, wilayas, communes, history, duplicates
   );
 }
 
-function Cell({ label, className, hidden, children }: { label: string; className?: string; hidden?: boolean; children: React.ReactNode }) {
+function Cell({ label, className, sticky, children }: { label: string; className?: string; sticky?: boolean; children: React.ReactNode }) {
   return (
-    <td className={cn('px-1.5 py-2 align-middle md:border-b', 'max-md:grid max-md:gap-1 max-md:p-0', hidden && 'max-md:hidden', className)}>
-      <span className="text-[11px] font-medium text-muted-foreground md:hidden">{label}</span>
+    <td aria-label={label} className={cn('border-b px-1.5 py-1.5 align-middle', sticky && 'sticky start-0 z-10 bg-card shadow-[1px_0_0_var(--border)] max-md:max-w-36', className)}>
       {children}
     </td>
   );
@@ -106,7 +105,6 @@ function CrmLine({ row, catalog, wilayas, communes, carriers = [], history, dupl
   const [d, setD] = useState<Draft>(initial);
   const [version, setVersion] = useState(row.version);
   const [busy, setBusy] = useState(false);
-  const [open, setOpen] = useState(false); // phones: the short row opens to edit
   const single = row.order_items.length <= 1;
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((p) => ({ ...p, [k]: v }));
 
@@ -226,48 +224,10 @@ function CrmLine({ row, catalog, wilayas, communes, carriers = [], history, dupl
   const wilayaName = wilayas.find((w) => w.code === d.wilaya_code)?.name;
 
   return (
-    <tr className={cn('align-middle md:hover:bg-muted/40',
-      'max-md:grid max-md:grid-cols-2 max-md:gap-x-3 max-md:gap-y-2.5 max-md:px-2.5 max-md:py-2',
-      open && 'max-md:bg-muted/30 max-md:pb-3', dirty && 'bg-warning/5',
-      row.possible_duplicate_of && 'max-md:border-s-4 max-md:border-s-red-500 md:bg-red-50/60 dark:md:bg-red-950/30')}>
-      {/* Phones: the short row (tap to open) */}
-      <td className="col-span-2 md:hidden">
-        <div className="flex items-center gap-1.5">
-          <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open}
-            className="flex min-w-0 flex-1 items-center gap-2 py-0.5 text-start">
-            <span className={cn('size-2.5 shrink-0 rounded-full', crmStatusClass(row.confirmation_status))} />
-            <span className="grid min-w-0 flex-1">
-              <span className="flex min-w-0 items-center gap-1">
-                <span className="truncate text-sm font-medium">{d.customer_name || PLACEHOLDER_NAME}</span>
-                {row.possible_duplicate_of ? <span className="shrink-0 rounded bg-red-600 px-1 text-[10px] font-semibold text-white">{t('crm.duplicate')}</span> : null}
-                {row.needs_review ? <AlertTriangle className="size-3.5 shrink-0 text-warning" aria-label={t('orders.needsReview')} /> : null}
-                {row.customer_blocked ? <span className="shrink-0" title={t('orders.blockedCustomer')}>⛔</span> : null}
-              </span>
-              <span className="flex min-w-0 items-center gap-1.5 text-[11px] text-muted-foreground">
-                <span className="shrink-0 font-semibold text-primary">#{row.reference}</span>
-                <span dir="ltr" className="tabular shrink-0">{d.phone}</span>
-                <span className="truncate">{d.wilaya_code ? `${String(d.wilaya_code).padStart(2, '0')} ${wilayaName ?? ''}` : ''}</span>
-              </span>
-            </span>
-            <span className="grid shrink-0 justify-items-end gap-0.5">
-              <span className="tabular text-xs font-semibold">{formatDZD(total, locale)}</span>
-              <span className={cn('rounded px-1.5 py-px text-[10px] font-semibold leading-4', crmStatusClass(row.confirmation_status))}>{t(`confirmation.${row.confirmation_status}`)}</span>
-            </span>
-          </button>
-          {canSend ? <SendButton carriers={carriers} busy={busy} onSend={(id) => void sendToCarrier(id)} iconOnly /> : null}
-          {d.phone ? (
-            <Button asChild size="icon" variant="success" className="size-8 shrink-0">
-              <a href={`tel:${d.phone.replace(/\s/g, '')}`} aria-label={t('orders.call')}><Phone /></a>
-            </Button>
-          ) : null}
-          <button type="button" onClick={() => setOpen((o) => !o)} aria-label={t('crm.details')} className="grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted">
-            <ChevronDown className={cn('size-4 transition-transform', open && 'rotate-180')} />
-          </button>
-        </div>
-      </td>
-
+    <tr className={cn('group align-middle hover:bg-muted/40', dirty && 'bg-warning/5',
+      row.possible_duplicate_of && 'bg-red-50/60 dark:bg-red-950/30')}>
       {/* Name (+ reference & flags) */}
-      <Cell hidden={!open} label={t('orders.customerName')} className="max-md:col-span-2 md:min-w-36">
+      <Cell label={t('orders.customerName')} sticky className="min-w-36">
         <div className="mb-1 flex items-center gap-1.5 text-[11px] text-muted-foreground">
           <Link href={`/orders/${row.id}`} className="font-semibold text-primary hover:underline">#{row.reference}</Link>
           <span>{formatDateTime(row.ordered_at, locale)}</span>
@@ -281,7 +241,7 @@ function CrmLine({ row, catalog, wilayas, communes, carriers = [], history, dupl
       </Cell>
 
       {/* Phone + call / WhatsApp */}
-      <Cell hidden={!open} label={t('orders.phone')} className="max-md:col-span-2 md:min-w-44">
+      <Cell label={t('orders.phone')} className="min-w-44">
         <div className="flex items-center gap-1">
           {canWork
             ? <Input dir="ltr" inputMode="tel" className={cn('tabular h-9', warn(d.phone.replace(/\D/g, '').length < 9))} value={d.phone} onChange={(e) => set('phone', e.target.value)} />
@@ -297,7 +257,7 @@ function CrmLine({ row, catalog, wilayas, communes, carriers = [], history, dupl
       </Cell>
 
       {/* Check: customer history */}
-      <Cell hidden={!open} label={t('crm.check')} className="md:text-center">
+      <Cell label={t('crm.check')} className="text-center">
         {history && history.total > 1 ? (
           <div className="grid gap-0.5 text-xs">
             <span className="font-medium">{t('crm.ordersCount', { n: history.total })}</span>
@@ -307,8 +267,8 @@ function CrmLine({ row, catalog, wilayas, communes, carriers = [], history, dupl
       </Cell>
 
       {/* Status pill */}
-      <Cell hidden={!open} label={t('common.status')} className="md:text-center">
-        <div className="flex items-center gap-1 md:justify-center">
+      <Cell label={t('common.status')} className="text-center">
+        <div className="flex items-center gap-1 justify-center">
           {canWork ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -332,6 +292,7 @@ function CrmLine({ row, catalog, wilayas, communes, carriers = [], history, dupl
               <PhoneMissed />
             </Button>
           ) : null}
+          {canSend ? <SendButton carriers={carriers} busy={busy} onSend={(id) => void sendToCarrier(id)} iconOnly /> : null}
         </div>
         {row.confirmation_status === 'postponed' && row.postponed_until ? (
           <span className={cn('text-[11px]', Date.parse(row.postponed_until) <= Date.now() ? 'font-medium text-destructive' : 'text-muted-foreground')}>
@@ -344,16 +305,16 @@ function CrmLine({ row, catalog, wilayas, communes, carriers = [], history, dupl
       </Cell>
 
       {/* Address */}
-      <Cell hidden={!open} label={t('orders.address')} className="max-md:col-span-2 md:min-w-40">
+      <Cell label={t('orders.address')} className="min-w-40">
         {canWork
           ? <Input className={cn('h-9', warn(d.delivery_type === 'home' && !d.address.trim()))} value={d.address} placeholder={t('orders.address')} onChange={(e) => set('address', e.target.value)} />
           : <span className="text-xs">{row.address ?? '—'}</span>}
       </Cell>
 
       {/* Delivery type */}
-      <Cell hidden={!open} label={t('orders.deliveryType')} className="max-md:col-span-2">
+      <Cell label={t('orders.deliveryType')}>
         {canWork ? (
-          <div className="grid grid-cols-2 gap-1 rounded-md border p-0.5 md:min-w-40">
+          <div className="grid grid-cols-2 gap-1 rounded-md border p-0.5 min-w-40">
             {(['home', 'stopdesk'] as const).map((k) => (
               <button key={k} type="button" onClick={() => set('delivery_type', k)}
                 className={cn('flex h-8 items-center justify-center gap-1 rounded px-2 text-xs font-medium', d.delivery_type === k ? 'bg-brand text-white shadow' : 'text-muted-foreground hover:bg-muted')}>
@@ -365,7 +326,7 @@ function CrmLine({ row, catalog, wilayas, communes, carriers = [], history, dupl
       </Cell>
 
       {/* Wilaya */}
-      <Cell hidden={!open} label={t('orders.wilaya')} className="md:min-w-36">
+      <Cell label={t('orders.wilaya')} className="min-w-36">
         {canWork ? (
           <Select className={cn('h-9 text-xs', warn(!d.wilaya_code))} value={d.wilaya_code ?? ''} onChange={(e) => setD((p) => ({ ...p, wilaya_code: e.target.value ? Number(e.target.value) : null, commune: '' }))}>
             <option value="">—</option>
@@ -375,14 +336,14 @@ function CrmLine({ row, catalog, wilayas, communes, carriers = [], history, dupl
       </Cell>
 
       {/* Commune */}
-      <Cell hidden={!open} label={t('orders.commune')} className="md:min-w-36">
+      <Cell label={t('orders.commune')} className="min-w-36">
         {canWork
           ? <CommuneSelect className={cn('h-9 text-xs', warn(!d.commune.trim()))} communes={communes} wilayaCode={d.wilaya_code} value={d.commune} stopDeskOnly={d.delivery_type === 'stopdesk'} onChange={(v) => set('commune', v)} />
           : <span className="text-xs">{row.commune ?? '—'}</span>}
       </Cell>
 
       {/* Product */}
-      <Cell hidden={!open} label={t('orders.product')} className="max-md:col-span-2 md:min-w-44">
+      <Cell label={t('orders.product')} className="min-w-44">
         {canWork && single ? (
           <div className="flex items-center gap-1">
             <Select className="h-9 min-w-0 flex-1 text-xs" value={d.product_id ?? ''} onChange={(e) => pickProduct(e.target.value)} aria-label={t('orders.product')}>
@@ -398,21 +359,21 @@ function CrmLine({ row, catalog, wilayas, communes, carriers = [], history, dupl
       </Cell>
 
       {/* Unit price */}
-      <Cell hidden={!open} label={t('orders.unitPrice')}>
+      <Cell label={t('orders.unitPrice')}>
         {canWork && single
-          ? <Input type="number" min={0} step={50} inputMode="numeric" className={cn('tabular h-9 w-full text-xs md:w-24', warn(d.unit_price === 0))} value={d.unit_price} onChange={(e) => set('unit_price', Math.max(0, Number(e.target.value) || 0))} />
+          ? <Input type="number" min={0} step={50} inputMode="numeric" className={cn('tabular h-9 w-24 text-xs', warn(d.unit_price === 0))} value={d.unit_price} onChange={(e) => set('unit_price', Math.max(0, Number(e.target.value) || 0))} />
           : <span className="tabular text-xs">{single && row.order_items[0] ? formatDZD(row.order_items[0].unit_price, locale) : '—'}</span>}
       </Cell>
 
       {/* Total */}
-      <Cell hidden={!open} label={t('orders.totalAmount')} className="md:text-center">
+      <Cell label={t('orders.totalAmount')} className="text-center">
         <span className="tabular whitespace-nowrap font-semibold">{formatDZD(total, locale)}</span>
         {Number(row.delivery_fee) > 0 ? <span className="text-[10px] text-muted-foreground">{t('crm.withDelivery', { fee: formatDZD(row.delivery_fee, locale) })}</span> : null}
       </Cell>
 
       {/* Actions */}
-      <Cell hidden={!open} label={t('common.actions')} className="max-md:col-span-2">
-        <div className="flex items-center gap-1 max-md:grid max-md:grid-cols-[1fr_auto_auto]">
+      <Cell label={t('common.actions')}>
+        <div className="flex items-center gap-1 ">
           {canWork ? (
             <Button size="sm" className="h-9" disabled={!dirty || busy} onClick={() => void onSave()}><Save />{t('common.save')}</Button>
           ) : null}
@@ -420,7 +381,7 @@ function CrmLine({ row, catalog, wilayas, communes, carriers = [], history, dupl
           <Button asChild size="icon" variant="outline" className="size-9 shrink-0">
             <Link href={`/orders/${row.id}`} aria-label={t('crm.openOrder')} title={t('crm.openOrder')}><ExternalLink /></Link>
           </Button>
-          {canSend ? <SendButton carriers={carriers} busy={busy} onSend={(id) => void sendToCarrier(id)} className="max-md:col-span-3" /> : null}
+          {canSend ? <SendButton carriers={carriers} busy={busy} onSend={(id) => void sendToCarrier(id)} /> : null}
         </div>
       </Cell>
     </tr>
@@ -433,7 +394,7 @@ function SendButton({ carriers, busy, onSend, iconOnly, className }: {
 }) {
   const t = useTranslations();
   const label = t('orders.submitDelivery');
-  const cls = cn(iconOnly ? 'size-8 shrink-0' : 'h-9', 'bg-blue-600 text-white hover:bg-blue-700', className);
+  const cls = cn(iconOnly ? 'size-9 shrink-0' : 'h-9', 'bg-blue-600 text-white hover:bg-blue-700', className);
   const body = iconOnly ? <Send /> : <><Send />{label}</>;
   if (carriers.length === 1) {
     const c = carriers[0]!;

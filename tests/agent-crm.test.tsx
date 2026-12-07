@@ -54,8 +54,8 @@ describe('AgentCrm', () => {
     expect(html).toMatch(/67(<!-- -->)?%/);
     expect(html).toContain('Bab Ezzouar');
     expect(html).toContain('bg-orange-500');
-    expect(html).toContain('max-md:hidden'); // phones: short row, details open on tap
-    expect(html).toContain('aria-expanded="false"');
+    expect(html).toContain('sticky'); // phones: same one-line table, name column stays while swiping
+    expect(html).not.toContain('Détails'); // no arrow: every field shows directly
     expect(html).toContain('border-warning'); // address / commune missing
   });
   it('shows a red duplicate badge linking the earlier order', async () => {
