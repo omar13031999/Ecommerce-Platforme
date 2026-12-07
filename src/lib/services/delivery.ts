@@ -3,7 +3,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { getAdapter } from '@/lib/integrations/delivery/registry';
 import { restStatusMap } from '@/lib/integrations/delivery/adapters/configurable-rest';
 import {
-  normalizeProviderStatus, splitName,
+  nameInitials, normalizeProviderStatus, parcelNote, splitName,
   type AdapterContext, type DeliveryAdapter, type ShipmentInput, type TrackingEvent,
 } from '@/lib/integrations/delivery/types';
 import { ProviderError, withRetry } from '@/lib/integrations/http';
@@ -55,13 +55,14 @@ async function buildShipmentInput(orderId: string, reference: string): Promise<S
   const db = createAdminClient();
   const { data: o, error } = await db
     .from('orders')
-    .select('id, reference, customer_name, phone, phone2, wilaya_code, commune, address, delivery_type, total_amount, delivery_fee, customer_notes, wilayas(name_fr), order_items(product_id, product_name, quantity, unit_price, sku, products(sku))')
+    .select('id, reference, customer_name, phone, phone2, wilaya_code, commune, address, delivery_type, total_amount, delivery_fee, customer_notes, assigned_to, wilayas(name_fr), order_items(product_id, product_name, quantity, unit_price, sku, products(sku))')
     .eq('id', orderId)
     .single();
   if (error || !o) throw new AppError('order_not_found', 404);
   const items = (o.order_items ?? []) as unknown as { product_id: string | null; product_name: string; quantity: number; unit_price: number; sku: string | null; products: { sku: string | null } | null }[];
   const { firstName, lastName } = splitName(o.customer_name);
   const wilaya = o.wilayas as unknown as { name_fr: string } | null;
+  const initials = nameInitials(await confirmerName(o.id, o.assigned_to as string | null));
   return {
     reference,
     orderId: o.id,
@@ -80,8 +81,24 @@ async function buildShipmentInput(orderId: string, reference: string): Promise<S
     productsLabel: items.map((i) => `${i.product_name} x${i.quantity}`).join(', '),
     codAmount: Number(o.total_amount),
     deliveryFeeCharged: Number(o.delivery_fee),
-    notes: o.customer_notes,
+    notes: parcelNote(initials, o.customer_notes),
   };
+}
+
+/** Who confirmed the order (last "confirmed" status change), else the confirmer it is assigned to. */
+async function confirmerName(orderId: string, assignedTo: string | null): Promise<string | null> {
+  const db = createAdminClient();
+  try {
+    const { data: ev } = await db.from('order_events').select('actor_id')
+      .eq('order_id', orderId).eq('event_type', 'status_change').eq('new_value', 'confirmed').not('actor_id', 'is', null)
+      .order('created_at', { ascending: false }).limit(1).maybeSingle();
+    const who = (ev?.actor_id as string | undefined) ?? assignedTo;
+    if (!who) return null;
+    const { data: p } = await db.from('profiles').select('full_name').eq('id', who).maybeSingle();
+    return (p?.full_name as string | undefined) ?? null;
+  } catch {
+    return null; // the initials are a label; never block a parcel
+  }
 }
 
 export type SubmitResult = { orderId: string; ok: boolean; tracking?: string; error?: string; details?: string[] };

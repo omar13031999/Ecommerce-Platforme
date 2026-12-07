@@ -123,6 +123,23 @@ export function baseValidation(input: ShipmentInput): string[] {
   return errors;
 }
 
+/**
+ * Short code of a team member for the parcel note ("Sara Benali" -> "SB", "sadjo" -> "SA"),
+ * so the parcels of each confirmer can be told apart at the delivery company.
+ */
+export function nameInitials(full: string | null | undefined): string {
+  const words = (full ?? '').split(/[\s._@-]+/).map((w) => w.replace(/[^\p{L}\p{N}]/gu, '')).filter(Boolean);
+  if (!words.length) return '';
+  const code = words.length === 1 ? [...words[0]!].slice(0, 2).join('') : words.slice(0, 3).map((w) => [...w][0]).join('');
+  return code.toUpperCase();
+}
+
+/** Note sent with a parcel: the confirmer's initials first, then the customer's note. */
+export function parcelNote(initials: string, customerNotes: string | null | undefined): string | null {
+  const parts = [initials.trim(), (customerNotes ?? '').trim()].filter(Boolean);
+  return parts.length ? parts.join(' | ') : null;
+}
+
 export function splitName(full: string): { firstName: string; lastName: string } {
   const parts = full.trim().split(/\s+/);
   if (parts.length === 1) return { firstName: parts[0] ?? '', lastName: parts[0] ?? '' };
