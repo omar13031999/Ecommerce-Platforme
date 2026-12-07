@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { requirePage } from '@/lib/auth/session';
 import { resolveRange } from '@/lib/dates';
@@ -29,7 +30,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
 
   return (
     <div className="grid gap-5">
-      <PageHeader title={t('team.title')} actions={<><DateRangeFilter range={range} />{canManage ? <CreateMemberDialog isOwner={isOwner} /> : null}</>} />
+      <PageHeader title={t('team.title')} actions={<><Link href="/team/activity" className="inline-flex h-9 items-center rounded-lg border bg-card px-3 text-sm font-medium hover:bg-accent">⏱ {t('nav.activity')}</Link><DateRangeFilter range={range} />{canManage ? <CreateMemberDialog isOwner={isOwner} /> : null}</>} />
       <Card className="overflow-hidden">
         <Table>
           <THead><TR>

@@ -29,6 +29,7 @@ export const NAV: NavSection[] = [
     key: 'sectionAdmin',
     items: [
       { href: '/team', key: 'team', icon: 'Users', any: ['team.view'] },
+      { href: '/team/activity', key: 'activity', icon: 'Clock', any: ['team.view'] },
       { href: '/settings', key: 'settings', icon: 'Settings', any: ['settings.manage'] },
       { href: '/settings/integrations', key: 'integrations', icon: 'Plug', any: ['integrations.manage'] },
       { href: '/settings/audit', key: 'audit', icon: 'ScrollText', any: ['settings.manage'] },

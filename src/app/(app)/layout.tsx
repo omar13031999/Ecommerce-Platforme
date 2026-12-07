@@ -4,6 +4,7 @@ import { requirePage } from '@/lib/auth/session';
 import { NAV } from '@/components/app/nav';
 import { Sidebar } from '@/components/app/sidebar';
 import { Topbar } from '@/components/app/topbar';
+import { PresenceHeartbeat } from '@/components/app/presence-heartbeat';
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const session = await requirePage();
@@ -12,6 +13,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const isAgent = session.profile.role === 'agent';
   return (
     <div className="flex min-h-screen">
+      <PresenceHeartbeat />
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 overflow-y-auto bg-sidebar text-sidebar-foreground md:block">
         <Link href="/dashboard" className="flex h-16 items-center gap-3 px-5">
           <span className="bg-brand flex size-9 items-center justify-center rounded-xl text-sm font-bold text-white shadow-lg shadow-black/20 ring-1 ring-white/20">GC</span>

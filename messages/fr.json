@@ -100,7 +100,8 @@
     "audit": "Journal d'audit",
     "sectionOperations": "Opérations",
     "sectionFinance": "Finances",
-    "sectionAdmin": "Administration"
+    "sectionAdmin": "Administration",
+    "activity": "Présence"
   },
   "auth": {
     "title": "Connexion",
@@ -922,5 +923,24 @@
     "duplicateOf": "de #{ref}",
     "duplicateHint": "Même numéro de téléphone commandé dans les 7 derniers jours",
     "details": "Détails"
+  },
+  "activity": {
+    "title": "Présence des confirmatrices",
+    "subtitle": "Heures d'entrée, de sortie et durée par jour (heure d'Alger)",
+    "day": "Jour",
+    "show": "Afficher",
+    "prevDay": "Jour précédent",
+    "nextDay": "Jour suivant",
+    "firstIn": "Première entrée",
+    "lastOut": "Dernière sortie",
+    "total": "Durée totale",
+    "sessions": "Sessions",
+    "changes": "Changements de statut",
+    "online": "En ligne",
+    "stillHere": "Toujours connectée",
+    "absent": "Absente",
+    "hm": "{h} h {m} min",
+    "notActivated": "Cette fonction n'est pas encore activée dans la base de données.",
+    "howItWorks": "Le temps n'est compté que lorsque la plateforme est ouverte et utilisée. Le comptage s'arrête après 10 minutes sans activité ; une coupure de moins de 10 minutes (un appel par exemple) ne coupe pas la session."
   }
 }
