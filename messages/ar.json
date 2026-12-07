@@ -920,6 +920,7 @@
     "allStatuses": "كل الحالات",
     "duplicate": "مكررة",
     "duplicateOf": "من #{ref}",
-    "duplicateHint": "نفس رقم الهاتف طلب خلال آخر 7 أيام"
+    "duplicateHint": "نفس رقم الهاتف طلب خلال آخر 7 أيام",
+    "details": "التفاصيل"
   }
 }

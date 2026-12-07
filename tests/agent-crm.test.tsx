@@ -7,7 +7,7 @@ import { crmChoices, crmStatusClass, successRate } from '@/app/(app)/orders/crm/
 import { CONFIRMATION_STATUSES } from '@/lib/domain/statuses';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => {}, push: () => {} }), usePathname: () => '/orders', useSearchParams: () => new URLSearchParams() }));
-vi.mock('@/lib/actions/orders', () => ({ updateOrderCustomer: vi.fn(), updateOrderItems: vi.fn(), changeConfirmationStatus: vi.fn(), postponeOrder: vi.fn() }));
+vi.mock('@/lib/actions/orders', () => ({ updateOrderCustomer: vi.fn(), updateOrderItems: vi.fn(), changeConfirmationStatus: vi.fn(), postponeOrder: vi.fn(), submitToDelivery: vi.fn() }));
 
 const row = {
   id: 'o1', reference: 10123, version: 3, customer_name: 'Karim', phone: '0555 12 34 56', phone2: null, address: '', wilaya_code: 16,
@@ -54,7 +54,8 @@ describe('AgentCrm', () => {
     expect(html).toMatch(/67(<!-- -->)?%/);
     expect(html).toContain('Bab Ezzouar');
     expect(html).toContain('bg-orange-500');
-    expect(html).toContain('max-md:grid'); // card layout on phones
+    expect(html).toContain('max-md:hidden'); // phones: short row, details open on tap
+    expect(html).toContain('aria-expanded="false"');
     expect(html).toContain('border-warning'); // address / commune missing
   });
   it('shows a red duplicate badge linking the earlier order', async () => {
@@ -75,5 +76,18 @@ describe('AgentCrm', () => {
     const html = await render('ar', 'u2');
     expect(html).not.toContain('<input');
     expect(html).toContain('التحقق'); // Arabic column header
+  });
+  it('offers "send to delivery" only on a confirmed order, with a delivery company', async () => {
+    const { AgentCrm } = await import('@/app/(app)/orders/crm/agent-crm');
+    const html = (status: 'confirmed' | 'no_answer_1', carriers: { id: string; name: string }[]) => renderToString(
+      <NextIntlClientProvider locale="ar" messages={ar} timeZone="Africa/Algiers">
+        <AgentCrm rows={[{ ...row, confirmation_status: status }]} catalog={[]} wilayas={[]} communes={[]} history={{}}
+          carriers={carriers} currentUserId="u1" isManager={false} />
+      </NextIntlClientProvider>,
+    );
+    const yalidine = [{ id: 'c1', name: 'Yalidine' }];
+    expect(html('confirmed', yalidine)).toContain('إرسال للتوصيل · Yalidine');
+    expect(html('no_answer_1', yalidine)).not.toContain('إرسال للتوصيل');
+    expect(html('confirmed', [])).not.toContain('إرسال للتوصيل'); // no delivery.manage permission
   });
 });

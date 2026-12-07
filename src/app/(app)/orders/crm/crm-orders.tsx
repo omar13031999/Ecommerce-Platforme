@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils';
 import { CONFIRMATION_STATUSES } from '@/lib/domain/statuses';
 import { Pagination } from '@/components/app/pagination';
 import type { AppLocale } from '@/lib/format';
-import { AgentCrm, type CrmDuplicate, type CrmRow } from './agent-crm';
+import { AgentCrm, type CrmCarrier, type CrmDuplicate, type CrmRow } from './agent-crm';
 import { CrmToolbar } from './crm-toolbar';
 import { normalizePhone, type PhoneHistory } from './crm-status';
 
@@ -62,6 +62,25 @@ async function duplicateInfo(supabase: SupabaseClient, ids: string[]): Promise<R
   }
 }
 
+/**
+ * Delivery companies the user can send to (needs delivery.manage; manual carriers have no API).
+ * The default company of the settings comes first.
+ */
+async function sendCarriers(session: Session, supabase: SupabaseClient): Promise<CrmCarrier[]> {
+  if (!session.can('delivery.manage')) return [];
+  try {
+    const [{ data }, setting] = await Promise.all([
+      supabase.from('delivery_providers').select('id, name, code').eq('is_active', true).neq('code', 'manual').order('name'),
+      createAdminClient().from('app_settings').select('value').eq('key', 'delivery').maybeSingle(),
+    ]);
+    const def = (setting.data?.value as { default_provider_id?: string | null } | null)?.default_provider_id ?? null;
+    const list = ((data ?? []) as { id: string; name: string }[]).map((p) => ({ id: p.id, name: p.name }));
+    return [...list.filter((p) => p.id === def), ...list.filter((p) => p.id !== def)];
+  } catch {
+    return [];
+  }
+}
+
 /** Orders page of the confirmers (simple CRM: one editable line / card per order). */
 export async function CrmOrders({ session, supabase, sp, preview }: { session: Session; supabase: SupabaseClient; sp: OrderSearchParams; preview: boolean }) {
   const t = await getTranslations();
@@ -95,12 +114,13 @@ export async function CrmOrders({ session, supabase, sp, preview }: { session: S
     { key: 'closed', href: `/orders?${keep}view=closed&sort=updated_at&dir=desc`, label: t('orders.tabClosed'), count: counts[3]! },
   ];
 
-  const [products, wilayas, communes, history, duplicates] = await Promise.all([
+  const [products, wilayas, communes, history, duplicates, carriers] = await Promise.all([
     supabase.from('products').select('id, name, selling_price').eq('is_archived', false).order('name'),
     supabase.from('wilayas').select('code, name_fr, name_ar').order('code'),
     loadCommunes(supabase),
     phoneHistory(rows.map((r) => normalizePhone(r.phone))),
     duplicateInfo(supabase, rows.flatMap((r) => (r.possible_duplicate_of ? [r.possible_duplicate_of] : []))),
+    sendCarriers(session, supabase),
   ]);
 
   return (
@@ -129,6 +149,7 @@ export async function CrmOrders({ session, supabase, sp, preview }: { session: S
           communes={communes.data ?? []}
           history={history}
           duplicates={duplicates}
+          carriers={carriers}
           currentUserId={session.userId}
           isManager={session.can('orders.manage')}
         />
