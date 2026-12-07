@@ -7,7 +7,7 @@ import { Checkbox, Input, Select } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { useAction } from '@/components/app/use-action';
-import { createStaffMember, resetStaffPassword, updateStaffMember } from '@/lib/actions/team';
+import { createStaffMember, resetStaffPassword, setAgentProducts, updateStaffMember } from '@/lib/actions/team';
 import { PERMISSIONS, SENSITIVE_PERMISSIONS, roleDefaultPermissions, type Permission, type Role } from '@/lib/auth/permissions';
 
 export function CreateMemberDialog({ isOwner }: { isOwner: boolean }) {
@@ -50,15 +50,45 @@ export function CreateMemberDialog({ isOwner }: { isOwner: boolean }) {
   );
 }
 
-type Member = { id: string; full_name: string; phone: string | null; role: string; permissions: string[]; is_active: boolean; max_active_orders: number; accepts_assignments: boolean };
+type Member = { id: string; full_name: string; phone: string | null; role: string; permissions: string[]; is_active: boolean; max_active_orders: number; accepts_assignments: boolean; assigned_product_ids: string[] };
+export type TeamProduct = { id: string; name: string };
 
-export function EditMemberDialog({ member, isOwner }: { member: Member; isOwner: boolean }) {
+/** "All products" or a hand-picked list, for one confirmer. */
+export function ProductPicker({ products, value, onChange }: { products: TeamProduct[]; value: string[]; onChange: (ids: string[]) => void }) {
+  const t = useTranslations();
+  const [specific, setSpecific] = useState(value.length > 0);
+  const [q, setQ] = useState('');
+  const shown = products.filter((p) => p.name.toLowerCase().includes(q.trim().toLowerCase()));
+  const toggle = (id: string) => onChange(value.includes(id) ? value.filter((x) => x !== id) : [...value, id]);
+  return (
+    <fieldset className="grid gap-2 rounded-md border p-3">
+      <legend className="px-1 text-sm font-medium">{t('team.products')}</legend>
+      <label className="flex items-center gap-2 text-sm"><input type="radio" checked={!specific} onChange={() => { setSpecific(false); onChange([]); }} />{t('team.productsAll')}</label>
+      <label className="flex items-center gap-2 text-sm"><input type="radio" checked={specific} onChange={() => setSpecific(true)} />{t('team.productsSome')}</label>
+      {specific ? (
+        <div className="grid gap-2">
+          <Input placeholder={t('team.productsSearch')} value={q} onChange={(e) => setQ(e.target.value)} />
+          <div className="grid max-h-52 gap-1 overflow-y-auto rounded-md border p-2">
+            {shown.map((p) => (
+              <label key={p.id} className="flex items-center gap-2 text-sm"><Checkbox checked={value.includes(p.id)} onChange={() => toggle(p.id)} />{p.name}</label>
+            ))}
+            {shown.length === 0 ? <span className="text-xs text-muted-foreground">—</span> : null}
+          </div>
+          <span className="text-xs text-muted-foreground">{t('team.productsHint', { n: value.length })}</span>
+        </div>
+      ) : null}
+    </fieldset>
+  );
+}
+
+export function EditMemberDialog({ member, isOwner, products = [] }: { member: Member; isOwner: boolean; products?: TeamProduct[] }) {
   const t = useTranslations();
   const { run, pending } = useAction();
   const [open, setOpen] = useState(false);
   const [f, setF] = useState(member);
   const [pw, setPw] = useState('');
   const defaults = new Set<string>(roleDefaultPermissions(f.role as Role));
+  const productsChanged = [...f.assigned_product_ids].sort().join() !== [...member.assigned_product_ids].sort().join();
   const togglePerm = (p: Permission) => setF((x) => ({ ...x, permissions: x.permissions.includes(p) ? x.permissions.filter((y) => y !== p) : [...x.permissions, p] }));
   return (
     <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (o) setF(member); }}>
@@ -82,6 +112,7 @@ export function EditMemberDialog({ member, isOwner }: { member: Member; isOwner:
           </div>
           <label className="flex items-center gap-2 text-sm"><Checkbox checked={f.is_active} onChange={(e) => setF({ ...f, is_active: e.target.checked })} />{t('common.active')}</label>
           <label className="flex items-center gap-2 text-sm"><Checkbox checked={f.accepts_assignments} onChange={(e) => setF({ ...f, accepts_assignments: e.target.checked })} />{t('team.acceptsAssignments')}</label>
+          {member.role === 'agent' && f.role === 'agent' ? <ProductPicker products={products} value={f.assigned_product_ids} onChange={(ids) => setF({ ...f, assigned_product_ids: ids })} /> : null}
           {isOwner && f.role !== 'admin' ? (
             <fieldset className="grid gap-1 rounded-md border p-3">
               <legend className="px-1 text-sm font-medium">{t('team.permissions')}</legend>
@@ -101,13 +132,17 @@ export function EditMemberDialog({ member, isOwner }: { member: Member; isOwner:
           </div>
         </div>
         <DialogFooter>
-          <Button disabled={pending} onClick={() => run(() => updateStaffMember({
-            userId: member.id,
-            patch: {
-              full_name: f.full_name, phone: f.phone ?? '', is_active: f.is_active, max_active_orders: f.max_active_orders, accepts_assignments: f.accepts_assignments,
-              ...(isOwner ? { role: f.role as Role, permissions: f.permissions.filter((p) => !defaults.has(p)) as Permission[] } : {}),
-            },
-          }), { success: t('common.saved'), onSuccess: () => setOpen(false) })}>{t('common.save')}</Button>
+          <Button disabled={pending} onClick={() => run(async () => {
+            const res = await updateStaffMember({
+              userId: member.id,
+              patch: {
+                full_name: f.full_name, phone: f.phone ?? '', is_active: f.is_active, max_active_orders: f.max_active_orders, accepts_assignments: f.accepts_assignments,
+                ...(isOwner ? { role: f.role as Role, permissions: f.permissions.filter((p) => !defaults.has(p)) as Permission[] } : {}),
+              },
+            });
+            if (!res.ok || !productsChanged || member.role !== 'agent' || f.role !== 'agent') return res;
+            return setAgentProducts({ userId: member.id, productIds: f.assigned_product_ids });
+          }, { success: t('common.saved'), onSuccess: () => setOpen(false) })}>{t('common.save')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

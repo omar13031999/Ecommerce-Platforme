@@ -662,7 +662,12 @@
     "sensitiveHint": "Les permissions financières ne peuvent être accordées que par le propriétaire.",
     "role_admin": "Administrateur / Propriétaire",
     "role_manager": "Responsable confirmation",
-    "role_agent": "Agent de confirmation"
+    "role_agent": "Agent de confirmation",
+    "products": "Produits",
+    "productsAll": "Tous les produits",
+    "productsSome": "Seulement certains produits",
+    "productsSearch": "Rechercher un produit…",
+    "productsHint": "{n} produit(s) choisi(s). Sans produit choisi, la confirmatrice traite tous les produits. Les commandes déjà attribuées ne changent pas."
   },
   "permissions": {
     "orders_view_all": "Voir toutes les commandes",

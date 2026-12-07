@@ -101,3 +101,16 @@ export async function resetStaffPassword(input: { userId: string; password: stri
     await createAdminClient().rpc('log_audit', { p_action: 'password_reset', p_entity_type: 'profiles', p_entity_id: p.data.userId, p_before: null, p_after: { by: session.userId } });
   });
 }
+
+const productsSchema = z.object({ userId: z.guid(), productIds: z.array(z.guid()).max(2000) });
+
+/** Products a confirmer is dedicated to (empty = all products). Rules live in set_agent_products(). */
+export async function setAgentProducts(input: z.input<typeof productsSchema>) {
+  return runAction(async () => {
+    await requireUser('team.manage');
+    const p = productsSchema.parse(input);
+    const supabase = await createClient();
+    const { error } = await supabase.rpc('set_agent_products', { p_user_id: p.userId, p_product_ids: p.productIds });
+    if (error) throw fromDbError(error);
+  });
+}

@@ -662,7 +662,12 @@
     "sensitiveHint": "الصلاحيات المالية لا يمنحها إلا المالك.",
     "role_admin": "مدير / مالك",
     "role_manager": "مسؤول التأكيد",
-    "role_agent": "موظف تأكيد"
+    "role_agent": "موظف تأكيد",
+    "products": "المنتجات",
+    "productsAll": "كل المنتجات",
+    "productsSome": "منتجات محددة فقط",
+    "productsSearch": "ابحث عن منتج…",
+    "productsHint": "{n} منتج مختار. إن لم تختر أي منتج تؤكد المؤكدة كل المنتجات. الطلبيات الموزعة سابقاً لا تتغير."
   },
   "permissions": {
     "orders_view_all": "عرض كل الطلبيات",
