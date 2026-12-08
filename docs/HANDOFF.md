@@ -163,3 +163,9 @@ nightly Google Drive backup.
 * Every DB change = a new migration + SQL test; every feature = unit tests; run `typecheck`, `lint`, `test`, `test:db`
   before pushing; watch the Vercel build (`READY`) after each push.
 * Real orders/parcels in the owner's carrier accounts are created only with explicit approval.
+
+## Incident log
+* 2026-12-02 — API (PostgREST) PGRST002/PGRST003: fixed with authenticator statement_timeout 30s and
+  idle_in_transaction_session_timeout 20s (owner-approved), one-time recycle of API sessions, deploys no longer
+  trigger schema reloads, single-flight save in the order sheet. Build prints a read-only DB report (`[db-health]`).
+* 2026-12-08 — DB requests timing out again (cron leases, POST /orders): under investigation.
