@@ -24,7 +24,7 @@ export type CrmRow = {
   id: string; reference: number; version: number; customer_name: string; phone: string; phone2: string | null;
   address: string | null; wilaya_code: number | null; commune: string | null; delivery_type: 'home' | 'stopdesk';
   delivery_fee: number; discount: number; total_amount: number; confirmation_status: ConfirmationStatus;
-  delivery_status: DeliveryStatus; tracking_number: string | null; postponed_until: string | null; ordered_at: string;
+  delivery_status: DeliveryStatus; tracking_number: string | null; postponed_until: string | null; ordered_at: string | null;
   needs_review: boolean; possible_duplicate_of: string | null; customer_blocked: boolean; assigned_to: string | null;
   order_items: CrmItem[];
   /** Why the customer cancelled (latest cancellation's note), for cancelled orders. */
@@ -32,7 +32,7 @@ export type CrmRow = {
 };
 export type CrmCatalogItem = { id: string; name: string; selling_price: number };
 /** The earlier order a line probably duplicates (same phone, last 7 days). `visible`: this user can open it. */
-export type CrmDuplicate = { id: string; reference: number; confirmation_status: ConfirmationStatus; ordered_at: string; visible: boolean };
+export type CrmDuplicate = { id: string; reference: number; confirmation_status: ConfirmationStatus; ordered_at: string | null; visible: boolean };
 /** Delivery companies this user may send parcels to (empty without the delivery.manage permission). Default first. */
 export type CrmCarrier = { id: string; name: string };
 
@@ -239,7 +239,7 @@ function CrmLine({ row, catalog, wilayas, communes, carriers = [], history, dupl
       <Cell label={t('orders.customerName')} sticky className="max-md:col-span-2 md:min-w-36">
         <div className="mb-1 flex items-center gap-1.5 text-[11px] text-muted-foreground">
           <Link href={`/orders/${row.id}`} className="font-semibold text-primary hover:underline">#{row.reference}</Link>
-          <span>{formatDateTime(row.ordered_at, locale)}</span>
+          {row.ordered_at ? <span>{formatDateTime(row.ordered_at, locale)}</span> : null}
           {row.needs_review ? <AlertTriangle className="size-3.5 text-warning" aria-label={t('orders.needsReview')} /> : null}
           {row.customer_blocked ? <span title={t('orders.blockedCustomer')}>⛔</span> : null}
         </div>
@@ -440,7 +440,7 @@ function DuplicateBadge({ duplicate }: { duplicate: CrmDuplicate | null }) {
       <span className="font-semibold">{t('crm.duplicate')}</span>
       {duplicate ? (
         <span className="truncate font-normal">
-          {t('crm.duplicateOf', { ref: duplicate.reference })} · {t(`confirmation.${duplicate.confirmation_status}`)} · {formatDateTime(duplicate.ordered_at, locale)}
+          {t('crm.duplicateOf', { ref: duplicate.reference })} · {t(`confirmation.${duplicate.confirmation_status}`)}{duplicate.ordered_at ? <> · {formatDateTime(duplicate.ordered_at, locale)}</> : null}
         </span>
       ) : null}
       {duplicate?.visible ? <ExternalLink className="ms-auto size-3.5 shrink-0" /> : null}

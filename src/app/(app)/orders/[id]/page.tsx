@@ -62,6 +62,8 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
     ? await supabase.from('delivery_provider_directory').select('name, tracking_url_template').eq('id', order.delivery_provider_id).maybeSingle()
     : { data: null };
 
+  // Confirmers never see when an order came in, so they don't skip the old ones.
+  const hideOrderDate = session.profile.role === 'agent';
   const isAssigned = order.assigned_to === session.userId;
   const canWork = (isAssigned || session.can('orders.manage')) && ['not_submitted', 'submission_failed'].includes(order.delivery_status);
   const wilaya = order.wilayas as { name_fr: string; name_ar: string } | null;
@@ -233,7 +235,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
                     {e.event_type === 'note_added' ? <p className="mt-1 whitespace-pre-wrap rounded bg-muted/50 p-2 text-sm">{e.new_value}</p> : null}
                     {e.note && e.event_type !== 'note_added' ? <p className="mt-1 whitespace-pre-wrap text-sm italic text-muted-foreground">“{e.note}”</p> : null}
                     {e.metadata?.reason ? <span className="text-xs text-muted-foreground">{t('orders.reason')}: {e.metadata.reason}</span> : null}
-                    <div className="text-xs text-muted-foreground">{who(e)} · {formatDateTime(e.created_at, locale)}</div>
+                    <div className="text-xs text-muted-foreground">{who(e)}{hideOrderDate && e.event_type === 'created' ? null : <> · {formatDateTime(e.created_at, locale)}</>}</div>
                   </li>
                 ))}
               </ol>
@@ -245,7 +247,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
           <Card>
             <CardHeader><CardTitle>{t('common.details')}</CardTitle></CardHeader>
             <CardContent className="grid gap-2 text-sm">
-              <Field label={t('orders.createdAt')} value={formatDateTime(order.ordered_at, locale)} />
+              {hideOrderDate ? null : <Field label={t('orders.createdAt')} value={formatDateTime(order.ordered_at, locale)} />}
               <Field label={t('orders.source')} value={`${order.source}${order.external_id ? ` · ${order.external_id}` : ''}`} />
               <Field label={t('orders.assignedTo')} value={order.assigned_to ? names[order.assigned_to] ?? '—' : <span className="text-warning">{t('orders.unassigned')}</span>} />
               <Field label={t('orders.attempts')} value={order.contact_attempts} />

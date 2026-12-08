@@ -48,7 +48,7 @@ async function phoneHistory(phones: string[]): Promise<Record<string, PhoneHisto
  * service role so a confirmer sees it even when the earlier order belongs to someone else);
  * `visible` says whether this user may open it.
  */
-async function duplicateInfo(supabase: SupabaseClient, ids: string[]): Promise<Record<string, CrmDuplicate>> {
+async function duplicateInfo(supabase: SupabaseClient, ids: string[], hideDate = false): Promise<Record<string, CrmDuplicate>> {
   const keys = [...new Set(ids)];
   if (!keys.length) return {};
   try {
@@ -57,7 +57,7 @@ async function duplicateInfo(supabase: SupabaseClient, ids: string[]): Promise<R
       supabase.from('orders').select('id').in('id', keys),
     ]);
     const visible = new Set(((mine.data ?? []) as { id: string }[]).map((r) => r.id));
-    return Object.fromEntries(((all.data ?? []) as Omit<CrmDuplicate, 'visible'>[]).map((r) => [r.id, { ...r, visible: visible.has(r.id) }]));
+    return Object.fromEntries(((all.data ?? []) as Omit<CrmDuplicate, 'visible'>[]).map((r) => [r.id, { ...r, ...(hideDate ? { ordered_at: null } : {}), visible: visible.has(r.id) }]));
   } catch {
     return {};
   }
@@ -112,7 +112,12 @@ export async function CrmOrders({ session, supabase, sp, preview }: { session: S
     order_items: [...r.order_items].sort((a, b) => String((a as { created_at?: string }).created_at ?? '').localeCompare(String((b as { created_at?: string }).created_at ?? ''))),
   }));
   const reasons = await cancelReasons(supabase, baseRows.filter((r) => r.confirmation_status === 'cancelled').map((r) => r.id));
-  const rows = baseRows.map((r) => (reasons[r.id] ? { ...r, cancel_reason: reasons[r.id] } : r));
+  // Confirmers never see when an order came in (stripped here, so it is not in the page data either).
+  const hideOrderDate = session.profile.role === 'agent';
+  const rows = baseRows.map((r) => {
+    const row = reasons[r.id] ? { ...r, cancel_reason: reasons[r.id] } : r;
+    return hideOrderDate ? { ...row, ordered_at: null } : row;
+  });
 
   const counts = await Promise.all((['process', 'confirmed', 'tracking', 'closed'] as const).map(async (v) => {
     const rule = viewRule(v);
@@ -136,7 +141,7 @@ export async function CrmOrders({ session, supabase, sp, preview }: { session: S
     supabase.from('wilayas').select('code, name_fr, name_ar').order('code'),
     loadCommunes(supabase),
     phoneHistory(rows.map((r) => normalizePhone(r.phone))),
-    duplicateInfo(supabase, rows.flatMap((r) => (r.possible_duplicate_of ? [r.possible_duplicate_of] : []))),
+    duplicateInfo(supabase, rows.flatMap((r) => (r.possible_duplicate_of ? [r.possible_duplicate_of] : [])), hideOrderDate),
     sendCarriers(session, supabase),
   ]);
 
