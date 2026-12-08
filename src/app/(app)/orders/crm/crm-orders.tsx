@@ -12,6 +12,7 @@ import { Pagination } from '@/components/app/pagination';
 import type { AppLocale } from '@/lib/format';
 import { AgentCrm, type CrmCarrier, type CrmDuplicate, type CrmRow } from './agent-crm';
 import { CrmToolbar } from './crm-toolbar';
+import { lastCancelReason } from '@/lib/domain/cancel-reason';
 import { normalizePhone, type PhoneHistory } from './crm-status';
 
 const CRM_SELECT =
@@ -81,6 +82,20 @@ async function sendCarriers(session: Session, supabase: SupabaseClient): Promise
   }
 }
 
+/** Why each cancelled order was cancelled (note of its latest cancellation). Never blocks the page. */
+async function cancelReasons(supabase: SupabaseClient, ids: string[]): Promise<Record<string, string>> {
+  if (!ids.length) return {};
+  try {
+    const { data } = await supabase.from('order_events').select('order_id, event_type, new_value, note, created_at')
+      .in('order_id', ids).eq('event_type', 'status_change').eq('new_value', 'cancelled').not('note', 'is', null).limit(2000);
+    const by: Record<string, { event_type: string; new_value: string | null; note: string | null; created_at: string }[]> = {};
+    for (const e of (data ?? []) as { order_id: string; event_type: string; new_value: string | null; note: string | null; created_at: string }[]) (by[e.order_id] ??= []).push(e);
+    return Object.fromEntries(Object.entries(by).flatMap(([id, evs]) => { const r = lastCancelReason(evs); return r ? [[id, r]] : []; }));
+  } catch {
+    return {};
+  }
+}
+
 /** Orders page of the confirmers (simple CRM: one editable line / card per order). */
 export async function CrmOrders({ session, supabase, sp, preview }: { session: Session; supabase: SupabaseClient; sp: OrderSearchParams; preview: boolean }) {
   const t = await getTranslations();
@@ -92,10 +107,12 @@ export async function CrmOrders({ session, supabase, sp, preview }: { session: S
   const { col, ascending } = sortOf(sp);
   const { data, count, error } = await query.order(col, { ascending }).order('id').range((page - 1) * size, page * size - 1);
   if (error) throw fromDbError(error);
-  const rows = ((data ?? []) as unknown as CrmRow[]).map((r) => ({
+  const baseRows = ((data ?? []) as unknown as CrmRow[]).map((r) => ({
     ...r,
     order_items: [...r.order_items].sort((a, b) => String((a as { created_at?: string }).created_at ?? '').localeCompare(String((b as { created_at?: string }).created_at ?? ''))),
   }));
+  const reasons = await cancelReasons(supabase, baseRows.filter((r) => r.confirmation_status === 'cancelled').map((r) => r.id));
+  const rows = baseRows.map((r) => (reasons[r.id] ? { ...r, cancel_reason: reasons[r.id] } : r));
 
   const counts = await Promise.all((['process', 'confirmed', 'tracking', 'closed'] as const).map(async (v) => {
     const rule = viewRule(v);

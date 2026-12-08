@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
+import { isTransientAuthError } from '@/lib/auth/transient';
 
 const PUBLIC_PREFIXES = ['/login', '/api/webhooks', '/api/cron', '/auth'];
 
@@ -17,9 +18,19 @@ export async function updateSession(request: NextRequest) {
   });
 
   // Validates the JWT with Supabase Auth (do not trust getSession() alone).
-  const { data } = await supabase.auth.getUser();
+  const { data, error } = await supabase.auth.getUser();
   const path = request.nextUrl.pathname;
   const isPublic = PUBLIC_PREFIXES.some((p) => path.startsWith(p));
+
+  // Auth unreachable (slow/down): the session may well be valid, so never bounce to the login page.
+  // Pages then show the "connection problem, retry" screen; APIs answer 503.
+  if (!data.user && isTransientAuthError(error)) {
+    console.error('[auth] session check failed (connection):', error?.message);
+    if (path.startsWith('/api/') && !isPublic) {
+      return NextResponse.json({ error: 'connection_problem' }, { status: 503 });
+    }
+    return response;
+  }
 
   if (!data.user && !isPublic) {
     if (path.startsWith('/api/')) {
