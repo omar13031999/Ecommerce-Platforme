@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { effectivePermissions, type Permission, type Role } from './permissions';
 import { AppError } from '@/lib/errors';
+import { ConnectionProblemError, isTransientAuthError, isTransientDbError } from './transient';
 
 export type Profile = {
   id: string;
@@ -25,16 +26,23 @@ export type Session = {
   can: (p: Permission) => boolean;
 };
 
-/** Current user + profile (memoised per request). Null when signed out/inactive. */
+/**
+ * Current user + profile (memoised per request). Null when signed out/inactive.
+ * Throws ConnectionProblemError when auth or the database can't be reached: that is not a sign-out.
+ */
 export const getSession = cache(async (): Promise<Session | null> => {
   const supabase = await createClient();
-  const { data: userData } = await supabase.auth.getUser();
-  if (!userData.user) return null;
-  const { data: profile } = await supabase
+  const { data: userData, error: authError } = await supabase.auth.getUser();
+  if (!userData.user) {
+    if (isTransientAuthError(authError)) throw new ConnectionProblemError(authError?.message);
+    return null;
+  }
+  const { data: profile, error: profileError } = await supabase
     .from('profiles')
     .select('id, full_name, email, phone, role, permissions, is_active, locale, max_active_orders, accepts_assignments')
     .eq('id', userData.user.id)
     .single<Profile>();
+  if (!profile && isTransientDbError(profileError)) throw new ConnectionProblemError(profileError?.message);
   if (!profile || !profile.is_active) return null;
   const permissions = effectivePermissions(profile.role, profile.permissions ?? []);
   return { userId: profile.id, profile, permissions, can: (p) => permissions.has(p) };

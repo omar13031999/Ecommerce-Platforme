@@ -947,5 +947,10 @@
     "hm": "{h} h {m} min",
     "notActivated": "Cette fonction n'est pas encore activée dans la base de données.",
     "howItWorks": "Le temps n'est compté que lorsque la plateforme est ouverte et utilisée. Le comptage s'arrête après 10 minutes sans activité ; une coupure de moins de 10 minutes (un appel par exemple) ne coupe pas la session."
+  },
+  "errorPage": {
+    "title": "Problème de connexion temporaire",
+    "body": "Vous êtes toujours connecté(e). La page n'a pas pu se charger, réessayez dans un instant.",
+    "retry": "Réessayer"
   }
 }
