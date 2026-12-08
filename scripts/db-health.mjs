@@ -59,7 +59,7 @@ try {
   // Owner-approved final fix, ONE TIME (marker): role settings only apply to new sessions, and the API's
   // pool still held old sessions stuck "idle in transaction" (no 20 s limit) that block it (PGRST002/003).
   // Close the non-running API sessions once; PostgREST reopens them with the new limits.
-  const marker = 'ops-api-pool-recycle-2026-12-02';
+  const marker = 'ops-api-pool-recycle-2026-12-08';
   const done = (await client.query('select 1 from public._app_migrations where name = $1', [marker]).catch(() => ({ rowCount: 1 }))).rowCount;
   if (!done) {
     await q('recycle API sessions (once)', `select pid, state, pg_terminate_backend(pid) as ended from pg_stat_activity
