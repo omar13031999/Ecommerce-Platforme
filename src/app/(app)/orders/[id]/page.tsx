@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { lastCancelReason } from '@/lib/domain/cancel-reason';
 import { ConfirmationWorkspace } from './workspace';
 import { notFound } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
@@ -55,6 +56,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
     ? await supabase.from('delivery_shipments').select('status, error_code, error_message, attempt_count, updated_at').eq('order_id', id)
       .order('created_at', { ascending: false }).limit(1).maybeSingle()
     : { data: null };
+  const cancelReason = lastCancelReason((events.data ?? []) as { event_type: string; new_value: string | null; note: string | null; created_at: string }[]);
   const names: Record<string, string> = Object.fromEntries((staff.data ?? []).map((s) => [s.id, s.full_name]));
   const { data: provider } = order.delivery_provider_id
     ? await supabase.from('delivery_provider_directory').select('name, tracking_url_template').eq('id', order.delivery_provider_id).maybeSingle()
@@ -104,6 +106,13 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
         {order.customer_blocked ? <><Badge className="bg-destructive text-destructive-foreground ring-destructive">⛔ {t('orders.blockedCustomer')}</Badge>{session.can('orders.manage') ? <UnblockPhoneButton phone={order.phone} /> : null}</> : null}
         {session.profile.role === 'admin' ? <div className="ms-auto"><DeleteOrderButton orderId={order.id} reference={order.reference} /></div> : null}
       </div>
+
+      {order.confirmation_status === 'cancelled' && cancelReason ? (
+        <div className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
+          <span className="font-medium text-destructive">{t('cancelReason.label')}: </span>
+          <span className="whitespace-pre-wrap">{cancelReason}</span>
+        </div>
+      ) : null}
 
       {!['not_submitted', 'submission_failed'].includes(order.delivery_status) ? (
         <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/40 p-2 text-sm text-muted-foreground">

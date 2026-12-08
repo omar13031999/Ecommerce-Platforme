@@ -13,6 +13,7 @@ import {
 import { ConfirmationBadge, DeliveryBadge } from '@/components/app/status-badge';
 import { useAction } from '@/components/app/use-action';
 import { PostponeDialog } from '@/components/app/postpone-dialog';
+import { CancelReasonDialog } from '@/components/app/cancel-reason-dialog';
 import { WhatsAppButton } from '@/components/app/whatsapp-button';
 import { formatDZD, formatDateTime, type AppLocale } from '@/lib/format';
 import { CONFIRMATION_STATUSES, nextNoAnswer, type ConfirmationStatus, type DeliveryStatus } from '@/lib/domain/statuses';
@@ -264,9 +265,13 @@ function QuickStatus({ row, isManager }: { row: OrderRow; isManager: boolean }) 
     ? [...CONFIRMATION_STATUSES]
     : [...new Set<ConfirmationStatus>([row.confirmation_status, ...(next ? [next] : []), ...AGENT_CHOICES])])
     .filter((s) => s !== 'postponed' || s === row.confirmation_status);
-  const apply = (status: ConfirmationStatus) => {
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const apply = (status: ConfirmationStatus, reason?: string) => {
     if (status === row.confirmation_status) return;
-    run(() => changeConfirmationStatus({ orderId: row.id, status, version: row.version }), { success: `#${row.reference} → ${t(`confirmation.${status}`)}` });
+    if (status === 'cancelled' && reason === undefined) { setCancelOpen(true); return; } // a reason is required first
+    run(() => changeConfirmationStatus({ orderId: row.id, status, note: reason, version: row.version }), {
+      success: `#${row.reference} → ${t(`confirmation.${status}`)}`, onSuccess: () => setCancelOpen(false),
+    });
   };
   const due = row.confirmation_status === 'postponed' && row.postponed_until ? new Date(row.postponed_until) : null;
   return (
@@ -281,6 +286,7 @@ function QuickStatus({ row, isManager }: { row: OrderRow; isManager: boolean }) 
           onClick={() => apply(next)}><PhoneMissed /></Button>
       ) : null}
       <PostponeDialog orderId={row.id} version={row.version} iconOnly />
+      <CancelReasonDialog open={cancelOpen} onOpenChange={setCancelOpen} busy={pending} reference={row.reference} onConfirm={(r) => apply('cancelled', r)} />
     </div>
     {due ? <PostponedLabel due={due} /> : null}
     </div>

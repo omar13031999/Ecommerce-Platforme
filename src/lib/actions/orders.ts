@@ -1,4 +1,5 @@
 'use server';
+import { isValidCancelReason } from '@/lib/domain/cancel-reason';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { requireUser } from '@/lib/auth/session';
@@ -14,8 +15,10 @@ const note = z.string().trim().max(4000).optional().transform((v) => (v ? v : un
 /** Agent/manager status change. Authorization & transitions enforced in SQL. */
 export async function changeConfirmationStatus(input: { orderId: string; status: string; note?: string; version?: number }) {
   return runAction(async () => {
-    await requireUser();
+    const session = await requireUser();
     const p = z.object({ orderId: uuid, status: z.enum(CONFIRMATION_STATUSES), note, version: z.number().int().optional() }).parse(input);
+    // Confirmers must say why the customer cancelled (the reason is the status change's note in the history).
+    if (p.status === 'cancelled' && !session.can('orders.manage') && !isValidCancelReason(p.note)) throw new AppError('cancel_reason_required');
     const supabase = await createClient();
     const { data, error } = await supabase.rpc('set_confirmation_status', {
       p_order_id: p.orderId, p_status: p.status, p_note: p.note ?? null, p_expected_version: p.version ?? null,

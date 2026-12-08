@@ -10,6 +10,7 @@ import { Input, Select } from '@/components/ui/input';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { CommuneSelect, type CommuneOption } from '@/components/app/commune-select';
 import { PostponeDialog } from '@/components/app/postpone-dialog';
+import { CancelReasonDialog } from '@/components/app/cancel-reason-dialog';
 import { WhatsAppButton } from '@/components/app/whatsapp-button';
 import { DeliveryBadge } from '@/components/app/status-badge';
 import { cn } from '@/lib/utils';
@@ -26,6 +27,8 @@ export type CrmRow = {
   delivery_status: DeliveryStatus; tracking_number: string | null; postponed_until: string | null; ordered_at: string;
   needs_review: boolean; possible_duplicate_of: string | null; customer_blocked: boolean; assigned_to: string | null;
   order_items: CrmItem[];
+  /** Why the customer cancelled (latest cancellation's note), for cancelled orders. */
+  cancel_reason?: string | null;
 };
 export type CrmCatalogItem = { id: string; name: string; selling_price: number };
 /** The earlier order a line probably duplicates (same phone, last 7 days). `visible`: this user can open it. */
@@ -107,6 +110,7 @@ function CrmLine({ row, catalog, wilayas, communes, carriers = [], history, dupl
   const [d, setD] = useState<Draft>(initial);
   const [version, setVersion] = useState(row.version);
   const [busy, setBusy] = useState(false);
+  const [cancelOpen, setCancelOpen] = useState(false);
   const single = row.order_items.length <= 1;
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((p) => ({ ...p, [k]: v }));
 
@@ -171,15 +175,17 @@ function CrmLine({ row, catalog, wilayas, communes, carriers = [], history, dupl
     if (v !== null) { toast.success(t('common.saved')); router.refresh(); }
   }
 
-  async function setStatus(s: ConfirmationStatus) {
+  async function setStatus(s: ConfirmationStatus, note?: string) {
     if (busy) return;
+    if (s === 'cancelled' && note === undefined) { setCancelOpen(true); return; } // a reason is required first
     if (s === 'confirmed' && missing.length) { toast.error(t('orders.completeBeforeConfirm', { fields: missing.join(', ') })); return; }
     const v = await save();
     if (v === null) return;
     setBusy(true);
     try {
-      const r = await changeConfirmationStatus({ orderId: row.id, status: s, version: v });
+      const r = await changeConfirmationStatus({ orderId: row.id, status: s, note, version: v });
       if (!r.ok) { err(r.error); return; }
+      setCancelOpen(false);
       const carrier = carriers[0];
       // Just confirmed: offer the send right away (the line may leave the "to process" tab).
       toast.success(`#${row.reference} → ${t(`confirmation.${s}`)}`, s === 'confirmed' && carrier
@@ -297,6 +303,11 @@ function CrmLine({ row, catalog, wilayas, communes, carriers = [], history, dupl
           ) : null}
           {canSend ? <SendButton carriers={carriers} busy={busy} onSend={(id) => void sendToCarrier(id)} iconOnly className="max-md:hidden" /> : null}
         </div>
+        <CancelReasonDialog open={cancelOpen} onOpenChange={setCancelOpen} busy={busy} reference={row.reference}
+          onConfirm={(reason) => void setStatus('cancelled', reason)} />
+        {row.confirmation_status === 'cancelled' && row.cancel_reason ? (
+          <span className="block max-w-48 text-[11px] text-destructive md:mx-auto" title={row.cancel_reason}>{t('cancelReason.label')}: {row.cancel_reason}</span>
+        ) : null}
         {row.confirmation_status === 'postponed' && row.postponed_until ? (
           <span className={cn('text-[11px]', Date.parse(row.postponed_until) <= Date.now() ? 'font-medium text-destructive' : 'text-muted-foreground')}>
             {t('orders.callBackAt', { date: formatDateTime(row.postponed_until, locale) })}

@@ -1,6 +1,7 @@
 'use client';
 import { CommuneSelect, type CommuneOption } from '@/components/app/commune-select';
 import { PostponeDialog } from '@/components/app/postpone-dialog';
+import { CancelReasonDialog } from '@/components/app/cancel-reason-dialog';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -29,10 +30,12 @@ export function StatusActions({ orderId, status, version, isManager, beforeChang
   const [note, setNote] = useState('');
   const [manual, setManual] = useState<string>('');
   const [saving, setSaving] = useState(false);
+  const [cancelOpen, setCancelOpen] = useState(false);
   const next = nextNoAnswer(status);
 
-  const apply = async (s: ConfirmationStatus) => {
+  const apply = async (s: ConfirmationStatus, reason?: string) => {
     if (saving || pending) return; // one status change at a time
+    if (s === 'cancelled' && reason === undefined) { setCancelOpen(true); return; } // a reason is required first
     if (s === 'confirmed' && confirmBlockers?.length) {
       toast.error(t('orders.completeBeforeConfirm', { fields: confirmBlockers.join(', ') }));
       return;
@@ -48,9 +51,9 @@ export function StatusActions({ orderId, status, version, isManager, beforeChang
         setSaving(false);
       }
     }
-    run(() => changeConfirmationStatus({ orderId, status: s, note, version: v }), {
+    run(() => changeConfirmationStatus({ orderId, status: s, note: reason ?? note, version: v }), {
       success: t(`confirmation.${s}`),
-      onSuccess: () => setNote(''),
+      onSuccess: () => { setNote(''); setCancelOpen(false); },
     });
   };
 
@@ -64,6 +67,7 @@ export function StatusActions({ orderId, status, version, isManager, beforeChang
         <Button variant="outline" disabled={pending || saving || status === 'duplicate'} onClick={() => void apply('duplicate')}><Copy />{t('orders.markDuplicate')}</Button>
         <Button variant="destructive" disabled={pending || saving || status === 'cancelled'} onClick={() => void apply('cancelled')}><Ban />{t('orders.markCancelled')}</Button>
       </div>
+      <CancelReasonDialog open={cancelOpen} onOpenChange={setCancelOpen} busy={pending || saving} initial={note} onConfirm={(r) => void apply('cancelled', r)} />
       <Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('orders.statusNote')} maxLength={4000} rows={2} />
       {isManager ? (
         <div className="flex gap-2">

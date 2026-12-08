@@ -874,7 +874,8 @@
     "invalid_price": "Prix invalide.",
     "discount_too_high": "La remise dépasse le montant de la commande.",
     "product_not_found": "Produit introuvable ou archivé.",
-    "invalid_postpone_date": "Date de rappel invalide (dans le futur, 6 mois maximum)."
+    "invalid_postpone_date": "Date de rappel invalide (dans le futur, 6 mois maximum).",
+    "cancel_reason_required": "Motif d'annulation obligatoire : indiquez pourquoi le client a annulé."
   },
   "fields": {
     "customer_name": "nom du client",
@@ -952,5 +953,21 @@
     "title": "Problème de connexion temporaire",
     "body": "Vous êtes toujours connecté(e). La page n'a pas pu se charger, réessayez dans un instant.",
     "retry": "Réessayer"
+  },
+  "cancelReason": {
+    "title": "Motif d'annulation",
+    "hint": "Pourquoi le client a-t-il annulé ? Choisissez ou écrivez un motif. Impossible d'annuler sans motif.",
+    "placeholder": "Écrivez le motif d'annulation…",
+    "required": "Le motif est obligatoire",
+    "back": "Retour",
+    "confirm": "Annuler la commande",
+    "label": "Motif d'annulation",
+    "preset_changedMind": "A changé d'avis",
+    "preset_tooExpensive": "Prix trop élevé",
+    "preset_didNotOrder": "N'a pas commandé",
+    "preset_orderedElsewhere": "Acheté ailleurs",
+    "preset_deliveryFee": "Livraison trop chère",
+    "preset_deliveryDelay": "Délai de livraison trop long",
+    "preset_wrongProduct": "Mauvais produit commandé"
   }
 }
