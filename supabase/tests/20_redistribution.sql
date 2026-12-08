@@ -1,6 +1,8 @@
 \o /dev/null
 \echo '--- no-answer redistribution & confirmation workflow'
 begin;
+-- New orders are auto-assigned at commit (deferred trigger, 0031): fire it at once inside the test.
+set constraints all immediate;
 select tests.login(null);
 create temp table ids as select
   tests.create_user('mgr@t', 'manager') as mgr,

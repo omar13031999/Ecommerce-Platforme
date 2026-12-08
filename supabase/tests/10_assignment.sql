@@ -1,6 +1,8 @@
 \o /dev/null
 \echo '--- capacity-based assignment'
 begin;
+-- New orders are auto-assigned at commit (deferred trigger, 0031): fire it at once inside the test.
+set constraints all immediate;
 select tests.login(null);
 update public.app_settings set value = value || '{"auto_assign_enabled": false}' where key = 'assignment';
 
