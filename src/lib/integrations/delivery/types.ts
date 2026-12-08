@@ -21,6 +21,8 @@ export type ShipmentInput = {
   codAmount: number;
   deliveryFeeCharged: number;
   notes?: string | null;
+  /** Name of the confirmer (its first two letters prefix the reference sent to the provider). */
+  confirmerName?: string | null;
 };
 
 export type CreateShipmentResult = {
@@ -134,7 +136,32 @@ export function nameInitials(full: string | null | undefined): string {
   return code.toUpperCase();
 }
 
-/** Note sent with a parcel: the confirmer's initials first, then the customer's note. */
+/** "Service client" line of the parcel note: the confirmer's phone, so the delivery company calls her. */
+export function serviceClientLine(phone: string): string {
+  return `Service client ${phone.replace(/\s+/g, ' ').trim()}`;
+}
+
+/**
+ * Reference sent to the delivery company: the confirmer's initials first ("SA-ORD10662-1"),
+ * so the parcels of each confirmer can be told apart; the bare key when there are no initials.
+ */
+export function providerReference(confirmerName: string | null | undefined, key: string): string {
+  const code = referenceCode(confirmerName);
+  return code ? `${code}-${key}` : key;
+}
+
+/**
+ * First two letters of the confirmer's first name, in capitals ("Sara Benali" -> "SA").
+ * Latin letters and digits only: a name in Arabic letters gives no prefix, since the delivery
+ * companies' reference fields expect plain ASCII.
+ */
+export function referenceCode(name: string | null | undefined): string {
+  const first = (name ?? '').trim().split(/[\s._@-]+/)[0] ?? '';
+  const code = first.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase();
+  return code.length === 2 ? code : '';
+}
+
+/** Note sent with a parcel: the "Service client" line (or the confirmer's initials) first, then the customer's note. */
 export function parcelNote(initials: string, customerNotes: string | null | undefined): string | null {
   const parts = [initials.trim(), (customerNotes ?? '').trim()].filter(Boolean);
   return parts.length ? parts.join(' | ') : null;

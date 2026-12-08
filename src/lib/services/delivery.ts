@@ -3,7 +3,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { getAdapter } from '@/lib/integrations/delivery/registry';
 import { restStatusMap } from '@/lib/integrations/delivery/adapters/configurable-rest';
 import {
-  nameInitials, normalizeProviderStatus, parcelNote, splitName,
+  nameInitials, normalizeProviderStatus, parcelNote, providerReference, serviceClientLine, splitName,
   type AdapterContext, type DeliveryAdapter, type ShipmentInput, type TrackingEvent,
 } from '@/lib/integrations/delivery/types';
 import { ProviderError, withRetry } from '@/lib/integrations/http';
@@ -62,7 +62,8 @@ async function buildShipmentInput(orderId: string, reference: string): Promise<S
   const items = (o.order_items ?? []) as unknown as { product_id: string | null; product_name: string; quantity: number; unit_price: number; sku: string | null; products: { sku: string | null } | null }[];
   const { firstName, lastName } = splitName(o.customer_name);
   const wilaya = o.wilayas as unknown as { name_fr: string } | null;
-  const initials = nameInitials(await confirmerName(o.id, o.assigned_to as string | null));
+  const who = await confirmer(o.id, o.assigned_to as string | null);
+  const initials = nameInitials(who.name);
   return {
     reference,
     orderId: o.id,
@@ -81,23 +82,24 @@ async function buildShipmentInput(orderId: string, reference: string): Promise<S
     productsLabel: items.map((i) => `${i.product_name} x${i.quantity}`).join(', '),
     codAmount: Number(o.total_amount),
     deliveryFeeCharged: Number(o.delivery_fee),
-    notes: parcelNote(initials, o.customer_notes),
+    notes: parcelNote(who.phone ? serviceClientLine(who.phone) : initials, o.customer_notes),
+    confirmerName: who.name,
   };
 }
 
-/** Who confirmed the order (last "confirmed" status change), else the confirmer it is assigned to. */
-async function confirmerName(orderId: string, assignedTo: string | null): Promise<string | null> {
+/** Who confirmed the order (last "confirmed" status change), else the confirmer it is assigned to: name and phone. */
+async function confirmer(orderId: string, assignedTo: string | null): Promise<{ name: string | null; phone: string | null }> {
   const db = createAdminClient();
   try {
     const { data: ev } = await db.from('order_events').select('actor_id')
       .eq('order_id', orderId).eq('event_type', 'status_change').eq('new_value', 'confirmed').not('actor_id', 'is', null)
       .order('created_at', { ascending: false }).limit(1).maybeSingle();
     const who = (ev?.actor_id as string | undefined) ?? assignedTo;
-    if (!who) return null;
-    const { data: p } = await db.from('profiles').select('full_name').eq('id', who).maybeSingle();
-    return (p?.full_name as string | undefined) ?? null;
+    if (!who) return { name: null, phone: null };
+    const { data: p } = await db.from('profiles').select('full_name, phone').eq('id', who).maybeSingle();
+    return { name: (p?.full_name as string | undefined) ?? null, phone: ((p?.phone as string | undefined) ?? '').trim() || null };
   } catch {
-    return null; // the initials are a label; never block a parcel
+    return { name: null, phone: null }; // a label only; never block a parcel
   }
 }
 
@@ -126,18 +128,20 @@ export async function submitOrder(orderId: string, providerId: string, actorId: 
   });
   if (claimErr) return { orderId, ok: false, error: fromDbError(claimErr).code };
   const sh = shipment as { id: string; idempotency_key: string; status: string };
-  const input = { ...preview, reference: sh.idempotency_key };
+  const input = { ...preview, reference: providerReference(preview.confirmerName, sh.idempotency_key) };
 
   if (sh.status === 'unknown') {
     if (!adapter.findShipmentByReference) {
       return { orderId, ok: false, error: 'shipment_unknown_manual_check' };
     }
     try {
-      const found = await adapter.findShipmentByReference(ctx, sh.idempotency_key);
+      // Look up with the reference sent to the provider; parcels sent before the confirmer prefix existed used the bare key.
+      let found = await adapter.findShipmentByReference(ctx, input.reference);
+      if (!found && input.reference !== sh.idempotency_key) found = await adapter.findShipmentByReference(ctx, sh.idempotency_key);
       if (found) {
         await db.rpc('complete_shipment_submission', {
           p_shipment_id: sh.id, p_tracking: found.trackingNumber, p_provider_shipment_id: found.providerShipmentId ?? null,
-          p_provider_reference: found.providerReference ?? sh.idempotency_key, p_label_url: found.labelUrl ?? null,
+          p_provider_reference: found.providerReference ?? input.reference, p_label_url: found.labelUrl ?? null,
           p_request: null, p_response: found.raw as object, p_actor: actorId,
         });
         return { orderId, ok: true, tracking: found.trackingNumber };
@@ -156,7 +160,7 @@ export async function submitOrder(orderId: string, providerId: string, actorId: 
     const res = await adapter.createShipment(ctx, input);
     const { error } = await db.rpc('complete_shipment_submission', {
       p_shipment_id: sh.id, p_tracking: res.trackingNumber, p_provider_shipment_id: res.providerShipmentId ?? null,
-      p_provider_reference: res.providerReference ?? sh.idempotency_key, p_label_url: res.labelUrl ?? null,
+      p_provider_reference: res.providerReference ?? input.reference, p_label_url: res.labelUrl ?? null,
       p_request: input as unknown as object, p_response: (res.raw ?? {}) as object, p_actor: actorId,
     });
     if (error) throw error;
