@@ -49,6 +49,29 @@ try {
       and h.database is not distinct from w.database and h.relation is not distinct from w.relation
       and h.classid is not distinct from w.classid and h.objid is not distinct from w.objid and h.transactionid is not distinct from w.transactionid
     left join pg_stat_activity ha on ha.pid=h.pid limit 10`);
+  // TEMPORARY owner-requested audit (read only, prints until 2026-12-10): every parcel sent to a delivery
+  // company from 06/12 to now (Algiers time) and whether the company knows it (tracking number, carrier
+  // status synced by the poller). No phone numbers are printed.
+  if (Date.now() < Date.parse('2026-12-10T00:00:00Z')) {
+    await q('audit shipments 06-08/12', `select o.reference as ref, p.name as carrier, s.status as send_status, s.tracking_number as tracking,
+        s.provider_status as carrier_status, o.delivery_status as order_delivery, s.attempt_count as attempts,
+        to_char(s.created_at at time zone 'Africa/Algiers','DD/MM HH24:MI') as sent_at,
+        to_char(s.last_synced_at at time zone 'Africa/Algiers','DD/MM HH24:MI') as last_sync, s.sync_error_count as sync_errors,
+        (select count(*) from public.delivery_events e where e.shipment_id = s.id and e.source in ('poll','webhook')) as carrier_events,
+        o.wilaya_code as w, o.commune, left(coalesce(s.error_code,'') || ' ' || coalesce(s.error_message,''), 220) as error,
+        left(coalesce(s.last_sync_error,''),120) as sync_error, s.is_active as active, pr.full_name as by
+      from public.delivery_shipments s join public.orders o on o.id = s.order_id join public.delivery_providers p on p.id = s.provider_id
+      left join public.profiles pr on pr.id = s.created_by
+      where s.created_at >= timestamptz '2026-12-06 00:00:00+01' order by s.created_at`);
+    await q('audit confirmed not sent', `select o.reference as ref, o.delivery_status, o.wilaya_code as w, o.commune,
+        to_char(o.confirmed_at at time zone 'Africa/Algiers','DD/MM HH24:MI') as confirmed_at, pr.full_name as agent
+      from public.orders o left join public.profiles pr on pr.id = o.assigned_to
+      where o.confirmation_status = 'confirmed' and o.confirmed_at >= timestamptz '2026-12-06 00:00:00+01'
+        and o.delivery_status in ('not_submitted','submission_failed','pending_submission') order by o.confirmed_at`);
+    await q('audit orders sent more than once', `select o.reference as ref, count(*) as shipments, count(*) filter (where s.tracking_number is not null) as with_tracking
+      from public.delivery_shipments s join public.orders o on o.id = s.order_id
+      where s.created_at >= timestamptz '2026-12-06 00:00:00+01' group by o.reference having count(*) filter (where s.tracking_number is not null) > 1`);
+  }
   const t0 = Date.now();
   await q('catalog probe', `select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public'`);
   log('catalog probe ms', Date.now() - t0);
