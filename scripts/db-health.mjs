@@ -53,16 +53,22 @@ try {
   // company from 06/12 to now (Algiers time) and whether the company knows it (tracking number, carrier
   // status synced by the poller). No phone numbers are printed.
   if (Date.now() < Date.parse('2026-12-10T00:00:00Z')) {
-    await q('audit shipments 06-08/12', `select o.reference as ref, p.name as carrier, s.status as send_status, s.tracking_number as tracking,
-        s.provider_status as carrier_status, o.delivery_status as order_delivery, s.attempt_count as attempts,
-        to_char(s.created_at at time zone 'Africa/Algiers','DD/MM HH24:MI') as sent_at,
-        to_char(s.last_synced_at at time zone 'Africa/Algiers','DD/MM HH24:MI') as last_sync, s.sync_error_count as sync_errors,
-        (select count(*) from public.delivery_events e where e.shipment_id = s.id and e.source in ('poll','webhook')) as carrier_events,
-        o.wilaya_code as w, o.commune, left(coalesce(s.error_code,'') || ' ' || coalesce(s.error_message,''), 220) as error,
-        left(coalesce(s.last_sync_error,''),120) as sync_error, s.is_active as active, pr.full_name as by
-      from public.delivery_shipments s join public.orders o on o.id = s.order_id join public.delivery_providers p on p.id = s.provider_id
-      left join public.profiles pr on pr.id = s.created_by
-      where s.created_at >= timestamptz '2026-12-06 00:00:00+01' order by s.created_at`);
+    try {
+      const { rows } = await client.query(`select o.reference as ref, p.name as carrier, s.status, coalesce(s.tracking_number,'-') as trk,
+          coalesce(s.provider_status,'-') as cs, o.delivery_status::text as od, to_char(s.created_at at time zone 'Africa/Algiers','DD/MM HH24:MI') as at,
+          coalesce(to_char(s.last_synced_at at time zone 'Africa/Algiers','DD/MM HH24:MI'),'-') as sync,
+          (select count(*) from public.delivery_events e where e.shipment_id = s.id and e.source in ('poll','webhook'))::int as ev,
+          o.wilaya_code as w, coalesce(o.commune,'') as c, s.is_active as act, coalesce(pr.full_name,'-') as by,
+          left(regexp_replace(coalesce(s.error_code,'')||' '||coalesce(s.error_message,''),'\s+',' ','g'),160) as err,
+          left(coalesce(s.last_sync_error,''),80) as serr
+        from public.delivery_shipments s join public.orders o on o.id = s.order_id join public.delivery_providers p on p.id = s.provider_id
+        left join public.profiles pr on pr.id = s.created_by
+        where s.created_at >= timestamptz '2026-12-06 00:00:00+01' order by s.created_at`);
+      log('AUDIT count', rows.length);
+      for (const r of rows) log('AUDIT', [r.ref, r.carrier, r.status, r.trk, r.cs, r.od, r.at, r.sync, r.ev, r.w, r.c, r.act, r.by, r.err.trim(), r.serr].join(' ; '));
+    } catch (e) {
+      log('AUDIT ERROR', e.message);
+    }
     await q('audit confirmed not sent', `select o.reference as ref, o.delivery_status, o.wilaya_code as w, o.commune,
         to_char(o.confirmed_at at time zone 'Africa/Algiers','DD/MM HH24:MI') as confirmed_at, pr.full_name as agent
       from public.orders o left join public.profiles pr on pr.id = o.assigned_to
