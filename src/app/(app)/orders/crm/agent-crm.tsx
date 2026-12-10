@@ -13,6 +13,7 @@ import { PostponeDialog } from '@/components/app/postpone-dialog';
 import { CancelReasonDialog } from '@/components/app/cancel-reason-dialog';
 import { WhatsAppButton } from '@/components/app/whatsapp-button';
 import { DeliveryBadge } from '@/components/app/status-badge';
+import { ParcelActions } from '@/components/app/parcel-actions';
 import { cn } from '@/lib/utils';
 import { formatDZD, formatDateTime, type AppLocale } from '@/lib/format';
 import { CONFIRMATION_STATUSES, nextNoAnswer, type ConfirmationStatus, type DeliveryStatus } from '@/lib/domain/statuses';
@@ -24,7 +25,7 @@ export type CrmRow = {
   id: string; reference: number; version: number; customer_name: string; phone: string; phone2: string | null;
   address: string | null; wilaya_code: number | null; commune: string | null; delivery_type: 'home' | 'stopdesk';
   delivery_fee: number; discount: number; total_amount: number; confirmation_status: ConfirmationStatus;
-  delivery_status: DeliveryStatus; tracking_number: string | null; postponed_until: string | null; ordered_at: string | null;
+  delivery_status: DeliveryStatus; delivery_provider_id?: string | null; tracking_number: string | null; postponed_until: string | null; ordered_at: string | null;
   needs_review: boolean; possible_duplicate_of: string | null; customer_blocked: boolean; assigned_to: string | null;
   order_items: CrmItem[];
   /** Why the customer cancelled (latest cancellation's note), for cancelled orders. */
@@ -38,6 +39,8 @@ export type CrmCarrier = { id: string; name: string };
 
 const PLACEHOLDER_NAME = 'Client sans nom';
 const EDITABLE_DELIVERY: DeliveryStatus[] = ['not_submitted', 'submission_failed'];
+/** Sent but not picked up yet: the parcel can still be deleted at the carrier (recall / resend). */
+const AT_CARRIER: DeliveryStatus[] = ['submitted', 'processing', 'ready_for_pickup', 'pending_submission'];
 
 type Draft = {
   customer_name: string; phone: string; address: string; wilaya_code: number | null; commune: string;
@@ -58,12 +61,15 @@ function draftOf(r: CrmRow): Draft {
  * wilaya, commune, product, price, total, actions). On a phone every line becomes a card with the
  * same fields, so nothing has to be scrolled sideways.
  */
-export function AgentCrm({ rows, catalog, wilayas, communes, history, duplicates = {}, carriers = [], currentUserId, isManager }: {
+export function AgentCrm({ rows, catalog, wilayas, communes, history, duplicates = {}, carriers = [], carrierNames = {}, currentUserId, isManager, isOwner = false }: {
   rows: CrmRow[]; catalog: CrmCatalogItem[]; wilayas: { code: number; name: string }[]; communes: CommuneOption[];
-  history: Record<string, PhoneHistory>; duplicates?: Record<string, CrmDuplicate>; carriers?: CrmCarrier[]; currentUserId: string; isManager: boolean;
+  history: Record<string, PhoneHistory>; duplicates?: Record<string, CrmDuplicate>; carriers?: CrmCarrier[];
+  /** id -> name of every delivery company (to name the one holding a parcel). */
+  carrierNames?: Record<string, string>; currentUserId: string; isManager: boolean; isOwner?: boolean;
 }) {
   const t = useTranslations();
   if (!rows.length) return <p className="p-8 text-center text-sm text-muted-foreground">{t('crm.empty')}</p>;
+  const names: Record<string, string> = { ...Object.fromEntries(carriers.map((c) => [c.id, c.name])), ...carrierNames };
   const heads = ['customerName', 'phone', 'check', 'status', 'address', 'deliveryType', 'wilaya', 'commune', 'product', 'unitPrice', 'totalAmount', 'actions'] as const;
   return (
     <div className="md:overflow-x-auto md:rounded-lg">
@@ -81,7 +87,8 @@ export function AgentCrm({ rows, catalog, wilayas, communes, history, duplicates
           {rows.map((r) => (
             <CrmLine key={`${r.id}:${r.version}`} row={r} catalog={catalog} wilayas={wilayas} communes={communes} carriers={carriers}
               history={history[normalizePhone(r.phone)]} duplicate={r.possible_duplicate_of ? duplicates[r.possible_duplicate_of] ?? null : null} canWork={(isManager || r.assigned_to === currentUserId) && EDITABLE_DELIVERY.includes(r.delivery_status)}
-              isManager={isManager} />
+              isManager={isManager} isOwner={isOwner} carrierName={r.delivery_provider_id ? names[r.delivery_provider_id] ?? null : null}
+              canRecall={(isManager || r.assigned_to === currentUserId) && carriers.length > 0 && AT_CARRIER.includes(r.delivery_status)} />
           ))}
         </tbody>
       </table>
@@ -99,9 +106,10 @@ function Cell({ label, className, sticky, children }: { label: string; className
   );
 }
 
-function CrmLine({ row, catalog, wilayas, communes, carriers = [], history, duplicate = null, canWork, isManager }: {
+function CrmLine({ row, catalog, wilayas, communes, carriers = [], history, duplicate = null, canWork, isManager, isOwner = false, canRecall = false, carrierName = null }: {
   row: CrmRow; catalog: CrmCatalogItem[]; wilayas: { code: number; name: string }[]; communes: CommuneOption[]; carriers?: CrmCarrier[];
   history: PhoneHistory | undefined; duplicate?: CrmDuplicate | null; canWork: boolean; isManager: boolean;
+  isOwner?: boolean; canRecall?: boolean; carrierName?: string | null;
 }) {
   const t = useTranslations();
   const locale = useLocale() as AppLocale;
@@ -396,6 +404,10 @@ function CrmLine({ row, catalog, wilayas, communes, carriers = [], history, dupl
             <Link href={`/orders/${row.id}`} aria-label={t('crm.openOrder')} title={t('crm.openOrder')}><ExternalLink /></Link>
           </Button>
           {canSend ? <SendButton carriers={carriers} busy={busy} onSend={(id) => void sendToCarrier(id)} /> : null}
+          {canRecall ? (
+            <ParcelActions orderId={row.id} reference={row.reference} tracking={row.tracking_number} providerName={carrierName}
+              currentProviderId={row.delivery_provider_id ?? null} carriers={carriers} isOwner={isOwner} />
+          ) : null}
         </div>
       </Cell>
     </tr>

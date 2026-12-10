@@ -17,7 +17,7 @@ import { normalizePhone, type PhoneHistory } from './crm-status';
 
 const CRM_SELECT =
   'id, reference, version, customer_name, phone, phone2, address, wilaya_code, commune, delivery_type, delivery_fee, discount, total_amount, ' +
-  'confirmation_status, delivery_status, tracking_number, postponed_until, ordered_at, needs_review, possible_duplicate_of, customer_blocked, assigned_to, ' +
+  'confirmation_status, delivery_status, delivery_provider_id, tracking_number, postponed_until, ordered_at, needs_review, possible_duplicate_of, customer_blocked, assigned_to, ' +
   'order_items(id, product_id, product_name, quantity, unit_price, created_at)';
 
 /**
@@ -174,6 +174,7 @@ export async function CrmOrders({ session, supabase, sp, preview }: { session: S
           carriers={carriers}
           currentUserId={session.userId}
           isManager={session.can('orders.manage')}
+          isOwner={session.profile.role === 'admin'}
         />
       </div>
       <Pagination page={page} pageSize={size} total={count ?? 0} searchParams={{ ...(sp as Record<string, string | undefined>), ...(preview ? { crm: '1' } : {}) }} />

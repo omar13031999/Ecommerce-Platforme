@@ -6,7 +6,7 @@ import { requireUser } from '@/lib/auth/session';
 import { AppError, fromDbError, runAction } from '@/lib/errors';
 import { CONFIRMATION_STATUSES, DELIVERY_STATUSES } from '@/lib/domain/statuses';
 import { applyOrderFilters } from '@/lib/orders-query';
-import { recallOrder, submitOrders, type RecallResult, type SubmitResult } from '@/lib/services/delivery';
+import { recallOrder, resendOrders, submitOrders, type RecallResult, type SubmitResult } from '@/lib/services/delivery';
 
 const uuid = z.guid();
 const uuids = z.array(uuid).min(1).max(500);
@@ -286,6 +286,33 @@ export async function recallFromCarrier(input: { orderId: string; force?: boolea
     // Forcing skips the carrier: only the owner, who has checked the carrier panel.
     if (p.force && s.profile.role !== 'admin') throw new AppError('forbidden', 403);
     return recallOrder(p.orderId, s.userId, { force: p.force, note: p.note ?? null });
+  });
+}
+
+/** Bulk recall: deletes each parcel at its carrier (before pickup); the orders become editable again. */
+export async function recallManyFromCarrier(input: { orderIds: string[]; note?: string }) {
+  return runAction(async () => {
+    const s = await requireUser('delivery.manage', 'orders.manage');
+    const p = z.object({ orderIds: uuids.max(100), note: z.string().trim().max(500).optional() }).parse(input);
+    const results: (RecallResult & { orderId: string })[] = [];
+    for (const id of p.orderIds) {
+      try {
+        results.push({ orderId: id, ...(await recallOrder(id, s.userId, { note: p.note ?? null })) });
+      } catch (e) {
+        results.push({ orderId: id, ok: false, error: 'provider_error', details: (e as Error).message.slice(0, 300) });
+      }
+    }
+    return { ok: results.filter((r) => r.ok).length, failed: results.filter((r) => !r.ok).length, results };
+  });
+}
+
+/** "Renvoyer": deletes the parcel at the carrier (before pickup) and sends the order again as a new parcel. */
+export async function resendToDelivery(input: { orderIds: string[]; providerId: string }) {
+  return runAction(async () => {
+    const s = await requireUser('delivery.manage');
+    const p = z.object({ orderIds: uuids.max(100), providerId: uuid }).parse(input);
+    const results = await resendOrders(p.orderIds, p.providerId, s.userId);
+    return { ok: results.filter((r) => r.ok).length, failed: results.filter((r) => !r.ok).length, results };
   });
 }
 

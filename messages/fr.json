@@ -364,7 +364,22 @@
     "recallAskOwner": "Demandez au propriétaire d'annuler le colis dans le panneau du transporteur.",
     "quickSearchPlaceholder": "Rechercher dans toutes les commandes : téléphone, nom, n° de commande ou de suivi…",
     "quickSearchNone": "Aucune commande trouvée.",
-    "quickSearchCount": "{count, plural, one {# commande trouvée} other {# commandes trouvées}}"
+    "quickSearchCount": "{count, plural, one {# commande trouvée} other {# commandes trouvées}}",
+    "parcelActions": "Colis : renvoyer / récupérer",
+    "parcelHelp": "Le colis {tracking} est chez {provider} et n’a pas encore été ramassé.",
+    "resend": "Renvoyer",
+    "resendTo": "Renvoyer vers",
+    "resendConfirm": "Le colis {tracking} sera supprimé définitivement chez {provider}, puis la commande sera renvoyée comme nouveau colis. Continuer ?",
+    "resendDone": "#{reference} renvoyée vers {provider} (nouveau colis {tracking}).",
+    "resendFailed": "Le renvoi a échoué.",
+    "resendRecalledOnly": "L’ancien colis est supprimé et la commande est revenue « à envoyer », mais le nouvel envoi a échoué :",
+    "recallDelete": "Récupérer et supprimer définitivement chez {provider}",
+    "recallShort": "Récupérer",
+    "recallDeleteConfirm": "Le colis {tracking} sera supprimé définitivement chez {provider} et la commande reviendra « à envoyer ». Continuer ?",
+    "bulkResendConfirm": "Renvoyer {count} commande(s) vers {provider} ? Les colis encore chez le transporteur seront d’abord supprimés définitivement.",
+    "bulkResent": "{ok} renvoyée(s), {failed} échec(s)",
+    "bulkRecallConfirm": "Supprimer définitivement {count} colis chez les transporteurs et remettre les commandes « à envoyer » ?",
+    "bulkRecalled": "{ok} récupérée(s), {failed} échec(s)"
   },
   "deliveryPage": {
     "title": "Livraison",

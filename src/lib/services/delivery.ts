@@ -384,3 +384,37 @@ export async function recallOrder(orderId: string, actorId: string, opts: { forc
   if (error) throw error;
   return { ok: true, cancelledAtProvider: cancelled };
 }
+
+/**
+ * "Renvoyer": a parcel still at the carrier (before pickup) is deleted there first
+ * (same rules as recallOrder), then the order is sent again — to the same or another
+ * company — as a NEW parcel. An order not sent yet is simply sent.
+ */
+export async function resendOrder(orderId: string, providerId: string, actorId: string): Promise<SubmitResult & { recalled?: boolean }> {
+  const db = createAdminClient();
+  const { data: order } = await db.from('orders').select('delivery_status').eq('id', orderId).maybeSingle();
+  if (!order) return { orderId, ok: false, error: 'order_not_found' };
+  let recalled = false;
+  if (RECALLABLE.includes(order.delivery_status as DeliveryStatus)) {
+    const r = await recallOrder(orderId, actorId, { note: 'Renvoi' });
+    if (!r.ok) return { orderId, ok: false, error: r.error, details: r.details ? [r.details] : undefined };
+    recalled = true;
+  } else if (!['not_submitted', 'submission_failed'].includes(order.delivery_status)) {
+    return { orderId, ok: false, error: 'recall_not_allowed' };
+  }
+  const res = await submitOrder(orderId, providerId, actorId);
+  return { ...res, recalled };
+}
+
+/** Bulk "Renvoyer", one order after the other (carrier rate limits). */
+export async function resendOrders(orderIds: string[], providerId: string, actorId: string) {
+  const results: (SubmitResult & { recalled?: boolean })[] = [];
+  for (const id of orderIds) {
+    try {
+      results.push(await resendOrder(id, providerId, actorId));
+    } catch (e) {
+      results.push({ orderId: id, ok: false, error: e instanceof AppError ? e.code : 'unknown', details: [(e as Error).message.slice(0, 300)] });
+    }
+  }
+  return results;
+}

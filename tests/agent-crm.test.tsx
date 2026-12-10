@@ -7,7 +7,7 @@ import { crmChoices, crmStatusClass, successRate } from '@/app/(app)/orders/crm/
 import { CONFIRMATION_STATUSES } from '@/lib/domain/statuses';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => {}, push: () => {} }), usePathname: () => '/orders', useSearchParams: () => new URLSearchParams() }));
-vi.mock('@/lib/actions/orders', () => ({ updateOrderCustomer: vi.fn(), updateOrderItems: vi.fn(), changeConfirmationStatus: vi.fn(), postponeOrder: vi.fn(), submitToDelivery: vi.fn() }));
+vi.mock('@/lib/actions/orders', () => ({ updateOrderCustomer: vi.fn(), updateOrderItems: vi.fn(), changeConfirmationStatus: vi.fn(), postponeOrder: vi.fn(), submitToDelivery: vi.fn(), recallFromCarrier: vi.fn(), resendToDelivery: vi.fn() }));
 
 const row = {
   id: 'o1', reference: 10123, version: 3, customer_name: 'Karim', phone: '0555 12 34 56', phone2: null, address: '', wilaya_code: 16,
@@ -89,5 +89,19 @@ describe('AgentCrm', () => {
     expect(html('confirmed', yalidine)).toContain('إرسال للتوصيل · Yalidine');
     expect(html('no_answer_1', yalidine)).not.toContain('إرسال للتوصيل');
     expect(html('confirmed', [])).not.toContain('إرسال للتوصيل'); // no delivery.manage permission
+  });
+  it('offers resend / recall on a parcel still at the carrier, not once it is picked up', async () => {
+    const { AgentCrm } = await import('@/app/(app)/orders/crm/agent-crm');
+    const html = (delivery: 'submitted' | 'in_transit' | 'not_submitted', carriers: { id: string; name: string }[]) => renderToString(
+      <NextIntlClientProvider locale="ar" messages={ar} timeZone="Africa/Algiers">
+        <AgentCrm rows={[{ ...row, confirmation_status: 'confirmed', delivery_status: delivery, delivery_provider_id: 'c1', tracking_number: 'ECU123' }]}
+          catalog={[]} wilayas={[]} communes={[]} history={{}} carriers={carriers} currentUserId="u1" isManager={false} />
+      </NextIntlClientProvider>,
+    );
+    const navex = [{ id: 'c1', name: 'Navex Eulma' }];
+    expect(html('submitted', navex)).toContain(ar.orders.parcelActions);
+    expect(html('in_transit', navex)).not.toContain(ar.orders.parcelActions); // already picked up
+    expect(html('not_submitted', navex)).not.toContain(ar.orders.parcelActions);
+    expect(html('submitted', [])).not.toContain(ar.orders.parcelActions); // no delivery.manage permission
   });
 });
