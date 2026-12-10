@@ -2,7 +2,8 @@ import Link from 'next/link';
 import { getLocale, getTranslations } from 'next-intl/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Session } from '@/lib/auth/session';
-import { applyOrderFilters, ORDER_VIEWS, sortOf, viewRule, type OrderSearchParams, type OrderView } from '@/lib/orders-query';
+import { cookies } from 'next/headers';
+import { applyOrderFilters, CRM_SORT_COOKIE, CRM_SORTS, crmSortKey, ORDER_VIEWS, viewRule, type OrderSearchParams, type OrderView } from '@/lib/orders-query';
 import { loadCommunes } from '@/lib/communes-query';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { fromDbError } from '@/lib/errors';
@@ -104,8 +105,12 @@ export async function CrmOrders({ session, supabase, sp, preview }: { session: S
   const size = [25, 50, 100].includes(Number(sp.size)) ? Number(sp.size) : 25;
   const { data: ws } = await supabase.rpc('workload_statuses');
   const { query } = applyOrderFilters(supabase.from('orders').select(CRM_SELECT, { count: 'exact' }), sp, (ws ?? ['new']) as string[]);
-  const { col, ascending } = sortOf(sp);
-  const { data, count, error } = await query.order(col, { ascending }).order('id').range((page - 1) * size, page * size - 1);
+  const sortKey = crmSortKey(sp, (await cookies()).get(CRM_SORT_COOKIE)?.value);
+  const { sort: col, dir } = CRM_SORTS[sortKey];
+  let ordered = query.order(col, { ascending: dir === 'asc' });
+  // Same status: the one waiting longest since the last call comes first.
+  if (col === 'confirmation_status') ordered = ordered.order('updated_at', { ascending: true });
+  const { data, count, error } = await ordered.order('id').range((page - 1) * size, page * size - 1);
   if (error) throw fromDbError(error);
   const baseRows = ((data ?? []) as unknown as CrmRow[]).map((r) => ({
     ...r,
@@ -162,7 +167,7 @@ export async function CrmOrders({ session, supabase, sp, preview }: { session: S
           </Link>
         ))}
       </nav>
-      <CrmToolbar statuses={CONFIRMATION_STATUSES.map((s) => ({ value: s, label: t(`confirmation.${s}`) }))} />
+      <CrmToolbar sortKey={sortKey} statuses={CONFIRMATION_STATUSES.map((s) => ({ value: s, label: t(`confirmation.${s}`) }))} />
       <div className="md:rounded-xl md:border md:bg-card md:p-2 md:shadow-sm">
         <AgentCrm
           rows={rows}

@@ -944,7 +944,13 @@
     "duplicate": "Doublon",
     "duplicateOf": "de #{ref}",
     "duplicateHint": "Même numéro de téléphone commandé dans les 7 derniers jours",
-    "details": "Détails"
+    "details": "Détails",
+    "sortBy": "Tri",
+    "sort_newest": "Tri : plus récentes d’abord",
+    "sort_oldest": "Tri : plus anciennes d’abord",
+    "sort_status": "Tri : nouvelles → pas de réponse 1, 2, 3…",
+    "sort_status_desc": "Tri : pas de réponse 9, 8… → nouvelles",
+    "sort_updated": "Tri : dernière modification d’abord"
   },
   "activity": {
     "title": "Présence des confirmatrices",

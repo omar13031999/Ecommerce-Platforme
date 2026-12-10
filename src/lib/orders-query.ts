@@ -100,6 +100,26 @@ export function orderSelect(sp: OrderSearchParams) {
   return sp.product ? `${base}, filter_items:order_items!inner(product_id)` : base;
 }
 
+/**
+ * Sort choices of the confirmers' CRM (remembered per browser in the `crm_sort` cookie).
+ * Status order = the enum order: new, no_answer_1 … no_answer_9, unreachable, postponed, …
+ */
+export const CRM_SORTS = {
+  newest: { sort: 'ordered_at', dir: 'desc' },
+  oldest: { sort: 'ordered_at', dir: 'asc' },
+  status: { sort: 'confirmation_status', dir: 'asc' },
+  status_desc: { sort: 'confirmation_status', dir: 'desc' },
+  updated: { sort: 'updated_at', dir: 'desc' },
+} as const;
+export type CrmSortKey = keyof typeof CRM_SORTS;
+export const CRM_SORT_COOKIE = 'crm_sort';
+
+export function crmSortKey(sp: OrderSearchParams, saved?: string | null): CrmSortKey {
+  const found = (Object.keys(CRM_SORTS) as CrmSortKey[]).find((k) => CRM_SORTS[k].sort === sp.sort && CRM_SORTS[k].dir === (sp.dir === 'asc' ? 'asc' : 'desc'));
+  if (sp.sort) return found ?? 'newest';
+  return saved && saved in CRM_SORTS ? (saved as CrmSortKey) : 'newest';
+}
+
 export function sortOf(sp: OrderSearchParams) {
   const col = (SORTABLE as readonly string[]).includes(sp.sort ?? '') ? sp.sort! : 'ordered_at';
   return { col, ascending: sp.dir === 'asc' };

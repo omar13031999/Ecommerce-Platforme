@@ -5,12 +5,13 @@ import { useTranslations } from 'next-intl';
 import { Search, X } from 'lucide-react';
 import { Input, Select } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { CRM_SORT_COOKIE, CRM_SORTS, type CrmSortKey } from '@/lib/orders-query';
 
 /** Date presets of the confirmers' CRM (Today / Yesterday / Week / Month). */
 export const CRM_RANGES = ['today', 'yesterday', 'last7', 'this_month'] as const;
 
 /** Search + quick date chips + status filter; everything lives in the URL. */
-export function CrmToolbar({ statuses }: { statuses: { value: string; label: string }[] }) {
+export function CrmToolbar({ statuses, sortKey = 'newest' }: { statuses: { value: string; label: string }[]; sortKey?: CrmSortKey }) {
   const t = useTranslations();
   const router = useRouter();
   const pathname = usePathname();
@@ -52,6 +53,14 @@ export function CrmToolbar({ statuses }: { statuses: { value: string; label: str
       <Select className="h-10 md:w-48" value={status} aria-label={t('common.status')} onChange={(e) => go({ status: e.target.value || null })}>
         <option value="">{t('crm.allStatuses')}</option>
         {statuses.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+      </Select>
+      <Select className="h-10 md:w-60" value={sortKey} aria-label={t('crm.sortBy')}
+        onChange={(e) => {
+          const k = e.target.value as CrmSortKey;
+          document.cookie = `${CRM_SORT_COOKIE}=${k}; path=/; max-age=31536000; samesite=lax`; // remembered on this device
+          go({ sort: CRM_SORTS[k].sort, dir: CRM_SORTS[k].dir });
+        }}>
+        {(Object.keys(CRM_SORTS) as CrmSortKey[]).map((k) => <option key={k} value={k}>{t(`crm.sort_${k}`)}</option>)}
       </Select>
     </div>
   );
