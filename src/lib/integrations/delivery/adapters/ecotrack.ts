@@ -26,7 +26,8 @@ import type { DeliveryStatus } from '@/lib/domain/statuses';
  * Optional provider config (JSON):
  *   { "auto_validate": true, "ask_collection": <auto>, "operation_type": 1, "use_stock": <auto> }
  * auto_validate (default true): the order is shipped ("Expédier", valid/order) right after creation;
- * ask_collection defaults to false for stock orders (goods already in the warehouse), true otherwise.
+ * ask_collection (default false): false = "Vers station" (the parcels are dropped at the station by us),
+ * true = pickup request ("En ramassage", the company comes to collect them). Owner choice 2026-12-10.
  * use_stock: the parcel is prepared from the stock held by the company
  * (stock=1, produit = product references, quantite = quantities). Default:
  * automatic when every order line is matched to a product with a SKU.
@@ -247,10 +248,10 @@ export const ecotrackAdapter: DeliveryAdapter = {
     if (!tracking) throw new ProviderError('ambiguous', 'tracking_not_found_in_response', 200, data);
 
     // Ship ("Expédier") right away so the parcel leaves "Colis prêt" for processing.
-    // Stock orders are prepared in the company's warehouse: no pickup request.
+    // Default: no pickup request -> the parcel goes "Vers station" (owner choice); {"ask_collection": true} asks a pickup.
     let validation: unknown = null;
     if (c.auto_validate !== false) {
-      const askCollection = c.ask_collection ?? !usesStock;
+      const askCollection = c.ask_collection ?? false;
       // The parcel exists at this point: a failed validation must not fail the submission.
       try {
         ({ data: validation } = await httpJson({

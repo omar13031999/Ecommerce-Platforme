@@ -58,7 +58,7 @@ describe('ECOTRACK adapter (official Postman documentation)', () => {
     expect(call(f, 0).url.searchParams.get('stop_desk')).toBe('1');
     const v = call(f, 1).url;
     expect(v.pathname).toBe('/api/v1/valid/order');
-    expect(Object.fromEntries(v.searchParams)).toEqual({ tracking: 'T1', ask_collection: '1' });
+    expect(Object.fromEntries(v.searchParams)).toEqual({ tracking: 'T1', ask_collection: '0' }); // "Vers station" by default
   });
 
   it('polls statuses in batches and maps them', async () => {
@@ -139,14 +139,16 @@ describe('ECOTRACK alignment helpers', () => {
     expect(call(f, 1).url.searchParams.get('stock')).toBeNull();
   });
 
-  it('ships right after creation by default (no pickup for stock orders), unless disabled', async () => {
+  it('ships right after creation by default to "Vers station" (pickup only on request), unless disabled', async () => {
     const f = vi.fn(async (u: URL) => (String(u).includes('/valid/order') ? json({ success: true }) : json({ success: true, tracking: 'T9' })));
     vi.stubGlobal('fetch', f);
     await ecotrackAdapter.createShipment!(ctx(), { ...input, products: [{ name: 'Tn Gold 41', quantity: 1, unitPrice: 1, sku: 'TG41' }] });
     expect(call(f, 1).url.pathname).toBe('/api/v1/valid/order');
     expect(call(f, 1).url.searchParams.get('ask_collection')).toBe('0');
     await ecotrackAdapter.createShipment!(ctx(), input);
-    expect(call(f, 3).url.searchParams.get('ask_collection')).toBe('1');
+    expect(call(f, 3).url.searchParams.get('ask_collection')).toBe('0'); // "Vers station", not "En ramassage"
+    await ecotrackAdapter.createShipment!(ctx({ ask_collection: true }), input);
+    expect(call(f, 5).url.searchParams.get('ask_collection')).toBe('1');
     f.mockClear();
     await ecotrackAdapter.createShipment!(ctx({ auto_validate: false }), input);
     expect(f).toHaveBeenCalledTimes(1);

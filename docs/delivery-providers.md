@@ -11,6 +11,7 @@ Dedicated adapter (`src/lib/integrations/delivery/adapters/ecotrack.ts`), writte
 * **Token API** — generated in the ECOTRACK account (sent as `Authorization: Bearer`).
 * **Configuration JSON** (optional): `{ "auto_validate": false, "ask_collection": true, "use_stock": false }` — with `auto_validate`
   the order is also shipped (`valid/order`) right after creation; otherwise validate it in the ECOTRACK panel.
+  `ask_collection` defaults to **false** = "Vers station" (parcels dropped at the station); `true` = pickup ("En ramassage").
 * **Importer les communes** fills the communes reference table with the company's exact spelling (`get/communes`);
   the order forms then offer a commune list filtered by wilaya (stop-desk communes only for stop-desk orders).
 * **Importer les produits** creates/renames products so SKU = ECOTRACK reference and name = ECOTRACK title
