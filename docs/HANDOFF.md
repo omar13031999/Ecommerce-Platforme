@@ -86,7 +86,11 @@ ECOTRACK order cannot be deleted). `maystro.live.ts` and `stock.live.ts` are rea
   WhatsApp templates (wa.me); history, notes, submission error card.
 * **Postponed** status with date; `notify_due_postponed()` (cron job `postponed`) notifies the assigned confirmer once.
 * Duplicate detection by phone (7 days); **phone blacklist** (`blocked_phones`, flag + review on new orders).
-* Capacity-based auto-assignment + redistribution after N no-answers (settings page).
+* Capacity-based auto-assignment + redistribution after N no-answers (settings page). **0033 (2026-12-10)**: a
+  redistributed order restarts as `new` for the receiving confirmer, who no longer sees earlier events/notes/transfer
+  records (RLS `can_view_order_history`, transfer stamps `assigned_at = clock_timestamp()`); managers keep the full
+  history (`metadata.reason = redistribution_reset`). Report **/team/gaps** (« الثغرات »): sleeping orders, status piles,
+  per-confirmer rate vs. orders rescued after a transfer (`src/lib/gaps.ts`).
 
 **Google Sheets import** (`src/lib/services/sheets-sync.ts`)
 * OAuth or public share link (CSV export by gid); sync every 5 min; header row auto-detected.

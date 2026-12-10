@@ -47,13 +47,17 @@ do $$ begin
 exception when others then
   if sqlerrm <> 'stale_version' then raise; end if;
 end $$;
--- NA3 reaches the threshold -> redistributed
+-- NA3 reaches the threshold -> redistributed, and starts again as "new" for B
 select public.set_confirmation_status((select o from t), 'no_answer_3', 'toujours rien');
 reset role; select tests.login(null);
 select tests.assert((select assigned_to from public.orders where id = (select o from t)) = (select b from ids), 'NA3 redistributed to B (lowest workload, never handled)');
+select tests.assert((select confirmation_status = 'new' from public.orders where id = (select o from t)), 'fresh start: back to new for B');
 select tests.assert((select count(*) from public.order_redistributions where order_id = (select o from t)) = 1, 'redistribution recorded');
+select tests.assert((select status = 'no_answer_3' from public.order_redistributions where order_id = (select o from t)), 'level at transfer kept for managers');
 select tests.assert((select jsonb_array_length(notes_snapshot) from public.order_redistributions where order_id = (select o from t)) = 2, 'previous notes preserved in snapshot');
-select tests.assert((select contact_attempts from public.orders where id = (select o from t)) = 3, 'attempts preserved');
+select tests.assert((select contact_attempts from public.orders where id = (select o from t)) = 3, 'attempts preserved (cumulative)');
+select tests.assert(exists (select 1 from public.order_events where order_id = (select o from t) and event_type = 'status_change'
+  and old_value = 'no_answer_3' and new_value = 'new' and metadata ->> 'reason' = 'redistribution_reset'), 'reset logged in history');
 
 -- Previous agent lost access (cannot see nor edit)
 select tests.login((select a from ids)); set role authenticated;
@@ -66,26 +70,46 @@ exception when others then
 end $$;
 reset role;
 
--- B sees it, with previous notes; NA4 -> must go to C (A already handled it)
+-- B sees the order but none of the previous history
 select tests.login((select b from ids)); set role authenticated;
-select tests.assert((select count(*) from public.order_events where order_id = (select o from t) and note is not null) >= 2, 'B sees previous interaction notes');
-select public.set_confirmation_status((select o from t), 'no_answer_4');
-reset role; select tests.login(null);
-select tests.assert((select assigned_to from public.orders where id = (select o from t)) = (select c from ids), 'NA4 -> C (prefers agents who never handled it)');
+select tests.assert((select count(*) from public.orders where id = (select o from t)) = 1, 'B sees the order');
+select tests.assert((select count(*) from public.order_events where order_id = (select o from t)) = 0, 'B does not see the previous history');
+select tests.assert((select count(*) from public.order_redistributions where order_id = (select o from t)) = 0, 'B does not see the transfer record');
+reset role;
 
--- C: NA5 -> only A/B remain, both handled; goes to lowest workload among them
+-- The manager still sees everything
+select tests.login((select mgr from ids)); set role authenticated;
+select tests.assert((select count(*) from public.order_events where order_id = (select o from t) and note is not null) >= 2, 'manager sees previous notes');
+select tests.assert((select count(*) from public.order_redistributions where order_id = (select o from t)) = 1, 'manager sees the transfer');
+reset role;
+
+-- B: NA1..NA3 from scratch -> C (A already handled it)
+select tests.login((select b from ids)); set role authenticated;
+select public.set_confirmation_status((select o from t), 'no_answer_1');
+select public.set_confirmation_status((select o from t), 'no_answer_2');
+select public.set_confirmation_status((select o from t), 'no_answer_3');
+reset role; select tests.login(null);
+select tests.assert((select assigned_to from public.orders where id = (select o from t)) = (select c from ids), 'B NA3 -> C (prefers agents who never handled it)');
+
+-- C: NA1..NA3 -> only A/B remain, both handled; goes to lowest workload among them
 select tests.login((select c from ids)); set role authenticated;
-select public.set_confirmation_status((select o from t), 'no_answer_5');
+select public.set_confirmation_status((select o from t), 'no_answer_1');
+select public.set_confirmation_status((select o from t), 'no_answer_2');
+select public.set_confirmation_status((select o from t), 'no_answer_3');
 reset role; select tests.login(null);
 select tests.assert((select redistribution_count from public.orders where id = (select o from t)) = 3, 'three redistributions');
+select tests.assert((select contact_attempts from public.orders where id = (select o from t)) = 9, 'nine calls in total');
 create temp table holder as select assigned_to as h from public.orders where id = (select o from t);
 grant select on holder to authenticated;
 
--- Max redistributions reached: NA6 stays put (no loop)
+-- Max redistributions reached: NA3 stays put (no loop)
 select tests.login((select h from holder)); set role authenticated;
-select public.set_confirmation_status((select o from t), 'no_answer_6');
+select public.set_confirmation_status((select o from t), 'no_answer_1');
+select public.set_confirmation_status((select o from t), 'no_answer_2');
+select public.set_confirmation_status((select o from t), 'no_answer_3');
 reset role; select tests.login(null);
 select tests.assert((select assigned_to from public.orders where id = (select o from t)) = (select h from holder), 'no further redistribution after max');
+select tests.assert((select confirmation_status = 'no_answer_3' from public.orders where id = (select o from t)), 'no reset without a transfer');
 
 -- NA9 -> flagged for review + managers notified
 select tests.login((select h from holder)); set role authenticated;
@@ -94,8 +118,8 @@ reset role; select tests.login(null);
 select tests.assert((select needs_review from public.orders where id = (select o from t)), 'NA9 flagged for review');
 select tests.assert(exists (select 1 from public.notifications where user_id = (select mgr from ids) and type = 'order_needs_review'), 'manager notified for review');
 
--- Status history complete: agent, previous, new, timestamp
-select tests.assert((select count(*) from public.order_events where order_id = (select o from t) and event_type = 'status_change' and actor_id is not null and old_value is not null) = 7, 'status history recorded');
+-- Status history complete: 13 changes by agents + 3 resets
+select tests.assert((select count(*) from public.order_events where order_id = (select o from t) and event_type = 'status_change' and old_value is not null) = 16, 'status history recorded');
 
 -- Manager resolves the review and cancels
 select tests.login((select mgr from ids)); set role authenticated;

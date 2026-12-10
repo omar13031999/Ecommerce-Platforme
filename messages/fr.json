@@ -101,7 +101,8 @@
     "sectionOperations": "Opérations",
     "sectionFinance": "Finances",
     "sectionAdmin": "Administration",
-    "activity": "Présence"
+    "activity": "Présence",
+    "gaps": "Failles"
   },
   "auth": {
     "title": "Connexion",
@@ -984,5 +985,35 @@
     "preset_deliveryFee": "Livraison trop chère",
     "preset_deliveryDelay": "Délai de livraison trop long",
     "preset_wrongProduct": "Mauvais produit commandé"
+  },
+  "gaps": {
+    "title": "Les failles",
+    "subtitle": "Où la confirmation perd des commandes : commandes endormies, statuts où elles s’accumulent, et qui confirme ce que les autres n’ont pas pu.",
+    "idleFor": "Inactive depuis",
+    "period": "Période",
+    "hoursShort": "{h} h",
+    "daysShort": "{d} j",
+    "sleeping": "Commandes endormies (+{h} h)",
+    "openOrders": "Commandes ouvertes",
+    "transfers": "Rotations ({d} j)",
+    "rescued": "Confirmées après rotation",
+    "sleepingTitle": "Commandes endormies : personne n’y a touché depuis {h} h ou plus",
+    "idle": "Inactive depuis",
+    "noneSleeping": "Aucune commande endormie 👌",
+    "more": "et {count} autres…",
+    "pilesTitle": "Statuts où les commandes s’accumulent",
+    "openCount": "Ouvertes",
+    "sleepingCount": "Endormies (+{h} h)",
+    "medianIdle": "Attente médiane",
+    "agentsTitle": "Confirmatrices ({d} j) : qui réussit là où les autres ont échoué",
+    "ordersHeld": "Commandes",
+    "rate": "Taux de confirmation",
+    "received": "Reçues par rotation",
+    "receivedRate": "Confirmées parmi elles",
+    "passedOn": "Passées à une autre",
+    "sleepingShort": "Endormies chez elle",
+    "hoursMinutes": "{h} h {m} min",
+    "daysHours": "{d} j {h} h",
+    "howItWorks": "« Inactive » = depuis la dernière modification de la commande ; une commande reportée ne compte qu’après l’heure de rappel. Taux = confirmées ÷ (confirmées + annulées + doublons) sur les commandes reçues dans la période. « Confirmées parmi elles » = commandes reçues par rotation et confirmées par elle."
   }
 }

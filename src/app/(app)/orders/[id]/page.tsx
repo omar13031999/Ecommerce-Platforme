@@ -252,8 +252,13 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
               {hideOrderDate ? null : <Field label={t('orders.createdAt')} value={formatDateTime(order.ordered_at, locale)} />}
               <Field label={t('orders.source')} value={`${order.source}${order.external_id ? ` · ${order.external_id}` : ''}`} />
               <Field label={t('orders.assignedTo')} value={order.assigned_to ? names[order.assigned_to] ?? '—' : <span className="text-warning">{t('orders.unassigned')}</span>} />
-              <Field label={t('orders.attempts')} value={order.contact_attempts} />
-              <Field label={t('orders.redistributions')} value={order.redistribution_count} />
+              {/* Confirmers get a fresh start after a transfer: earlier calls/transfers are for managers only. */}
+              {session.can('orders.manage') || session.can('orders.view_all') ? (
+                <>
+                  <Field label={t('orders.attempts')} value={order.contact_attempts} />
+                  <Field label={t('orders.redistributions')} value={order.redistribution_count} />
+                </>
+              ) : null}
               <Field label={t('orders.provider')} value={provider?.name ?? '—'} />
               <Field label={t('orders.tracking')} value={order.tracking_number ? (
                 <span className="inline-flex items-center gap-1 font-mono">{order.tracking_number}{trackingUrl ? <a href={trackingUrl} target="_blank" rel="noopener noreferrer" aria-label={t('deliveryPage.trackingLink')}><ExternalLink className="size-3.5 text-primary" /></a> : null}</span>

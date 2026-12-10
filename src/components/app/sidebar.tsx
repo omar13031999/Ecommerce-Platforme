@@ -3,12 +3,12 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import {
-  BarChart3, Clock, GitMerge, LayoutDashboard, Megaphone, Package, Plug, Receipt, Scale, ScrollText, Settings, ShoppingBag, Truck, Users, Wallet,
+  BarChart3, Clock, GitMerge, LayoutDashboard, Megaphone, Package, Plug, Receipt, Scale, ScrollText, SearchX, Settings, ShoppingBag, Truck, Users, Wallet,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { NavSection } from './nav';
 
-const ICONS = { BarChart3, Clock, GitMerge, LayoutDashboard, Megaphone, Package, Plug, Receipt, Scale, ScrollText, Settings, ShoppingBag, Truck, Users, Wallet };
+const ICONS = { BarChart3, Clock, GitMerge, LayoutDashboard, Megaphone, Package, Plug, Receipt, Scale, ScrollText, SearchX, Settings, ShoppingBag, Truck, Users, Wallet };
 
 export function Sidebar({ sections, isAgent, onNavigate, variant = 'light' }: { sections: NavSection[]; isAgent: boolean; onNavigate?: () => void; variant?: 'light' | 'dark' }) {
   const dark = variant === 'dark';
