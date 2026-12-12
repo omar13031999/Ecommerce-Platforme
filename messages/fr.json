@@ -103,7 +103,8 @@
     "sectionFinance": "Finances",
     "sectionAdmin": "Administration",
     "activity": "Présence",
-    "gaps": "Failles"
+    "gaps": "Failles",
+    "reassignments": "Réattributions"
   },
   "auth": {
     "title": "Connexion",
@@ -1029,5 +1030,30 @@
     "hoursMinutes": "{h} h {m} min",
     "daysHours": "{d} j {h} h",
     "howItWorks": "« Inactive » = depuis la dernière modification de la commande ; une commande reportée ne compte qu’après l’heure de rappel. Taux = confirmées ÷ (confirmées + annulées + doublons) sur les commandes reçues dans la période. « Confirmées parmi elles » = commandes reçues par rotation et confirmées par elle."
+  },
+  "reassign": {
+    "title": "Réattributions",
+    "subtitle": "Chaque commande passée d’une confirmatrice à une autre : quand, de qui à qui, comment (à la main ou par rotation) et son statut actuel.",
+    "period_today": "Aujourd’hui",
+    "period_yesterday": "Hier",
+    "period_week": "7 derniers jours",
+    "allAgents": "Toutes",
+    "total": "Réattributions",
+    "manual": "Manuelles (vous)",
+    "automatic": "Automatiques (rotation)",
+    "when": "Heure",
+    "from": "De",
+    "to": "Vers",
+    "how": "Comment",
+    "statusNow": "Statut actuel",
+    "holderNow": "Chez qui maintenant",
+    "how_manual": "Attribution manuelle",
+    "how_redistribution": "Rotation après « pas de réponse »",
+    "how_idle_timeout": "Rotation au temps",
+    "how_auto": "Attribution auto",
+    "how_rebalance": "Rééquilibrage",
+    "how_agent_unavailable": "Confirmatrice indisponible",
+    "how_other": "Autre",
+    "none": "Aucune réattribution sur cette période."
   }
 }
