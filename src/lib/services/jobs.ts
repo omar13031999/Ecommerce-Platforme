@@ -4,6 +4,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { dueSheetSources, syncSheetSource } from './sheets-sync';
 import { autoSubmitConfirmed, pollProvider } from './delivery';
 import { syncAdAccount } from './meta-sync';
+import { sendHourlyReport } from './hourly-report';
 
 type JobResult = { job: string; ok: boolean; skipped?: string; result?: unknown; error?: string };
 
@@ -108,6 +109,16 @@ export async function runScheduledJobs(only?: string[]): Promise<JobResult[]> {
       const due = (accounts ?? []).filter((a) => !a.last_synced_at || Date.now() - Date.parse(a.last_synced_at) >= 3 * 3600_000);
       return settled(due.map((a) => a.id as string), (id) => syncAdAccount(id, 'schedule'));
     }));
+  }
+  if (want('hourly_report')) {
+    // Owner e-mail at 12:00 … 19:00 and 19:30 (Algiers); a per-slot lease inside makes it once per slot.
+    try {
+      const r = await timeLimit(sendHourlyReport(), 30_000, 'hourly_report');
+      results.push({ job: 'hourly_report', ok: true, result: r });
+    } catch (e) {
+      console.error('[cron] hourly_report failed:', (e as Error).message);
+      results.push({ job: 'hourly_report', ok: false, error: (e as Error).message });
+    }
   }
   if (want('recurring_expenses')) {
     results.push(await withLease('recurring_expenses', 300, async () => {
