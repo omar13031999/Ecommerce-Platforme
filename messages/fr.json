@@ -1,7 +1,8 @@
 {
   "app": {
     "name": "Gestion Commandes",
-    "tagline": "Confirmation, livraison et finances"
+    "tagline": "Confirmation, livraison et finances",
+    "install": "Installer l’app"
   },
   "common": {
     "save": "Enregistrer",

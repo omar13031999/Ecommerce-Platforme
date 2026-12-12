@@ -11,6 +11,7 @@ import {
 import { setLocale, signOut } from '@/lib/actions/auth';
 import { useAction } from './use-action';
 import { Sidebar } from './sidebar';
+import { InstallAppButton } from './install-app';
 import type { NavSection } from './nav';
 import { formatDateTime } from '@/lib/format';
 
@@ -85,6 +86,7 @@ export function Topbar({ name, roleLabel, sections, isAgent }: { name: string; r
           <Languages />
           {locale === 'fr' ? 'العربية' : 'Français'}
         </Button>
+        <InstallAppButton />
         <NotificationsBell />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
