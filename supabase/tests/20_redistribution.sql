@@ -57,7 +57,7 @@ select tests.assert((select status = 'no_answer_3' from public.order_redistribut
 select tests.assert((select jsonb_array_length(notes_snapshot) from public.order_redistributions where order_id = (select o from t)) = 2, 'previous notes preserved in snapshot');
 select tests.assert((select contact_attempts from public.orders where id = (select o from t)) = 3, 'attempts preserved (cumulative)');
 select tests.assert(exists (select 1 from public.order_events where order_id = (select o from t) and event_type = 'status_change'
-  and old_value = 'no_answer_3' and new_value = 'new' and metadata ->> 'reason' = 'redistribution_reset'), 'reset logged in history');
+  and old_value = 'no_answer_3' and new_value = 'new' and metadata ->> 'reason' = 'redistribution'), 'reset logged in history');
 
 -- Previous agent lost access (cannot see nor edit)
 select tests.login((select a from ids)); set role authenticated;
@@ -102,14 +102,16 @@ select tests.assert((select contact_attempts from public.orders where id = (sele
 create temp table holder as select assigned_to as h from public.orders where id = (select o from t);
 grant select on holder to authenticated;
 
--- Max redistributions reached: NA3 stays put (no loop)
+-- The holder already had it: she finds it where SHE left it (no_answer_3), not "new"
+select tests.assert((select confirmation_status = 'no_answer_3' from public.orders where id = (select o from t)), 'returning confirmer finds her own last status');
+
+-- Max redistributions reached: further no-answers stay put (no loop)
 select tests.login((select h from holder)); set role authenticated;
-select public.set_confirmation_status((select o from t), 'no_answer_1');
-select public.set_confirmation_status((select o from t), 'no_answer_2');
-select public.set_confirmation_status((select o from t), 'no_answer_3');
+select public.set_confirmation_status((select o from t), 'no_answer_4');
+select public.set_confirmation_status((select o from t), 'no_answer_5');
 reset role; select tests.login(null);
 select tests.assert((select assigned_to from public.orders where id = (select o from t)) = (select h from holder), 'no further redistribution after max');
-select tests.assert((select confirmation_status = 'no_answer_3' from public.orders where id = (select o from t)), 'no reset without a transfer');
+select tests.assert((select confirmation_status = 'no_answer_5' from public.orders where id = (select o from t)), 'no reset without a transfer');
 
 -- NA9 -> flagged for review + managers notified
 select tests.login((select h from holder)); set role authenticated;
@@ -118,8 +120,9 @@ reset role; select tests.login(null);
 select tests.assert((select needs_review from public.orders where id = (select o from t)), 'NA9 flagged for review');
 select tests.assert(exists (select 1 from public.notifications where user_id = (select mgr from ids) and type = 'order_needs_review'), 'manager notified for review');
 
--- Status history complete: 13 changes by agents + 3 resets
-select tests.assert((select count(*) from public.order_events where order_id = (select o from t) and event_type = 'status_change' and old_value is not null) = 16, 'status history recorded');
+-- Status history complete: 12 changes by confirmers + 2 hand-over resets to new
+-- (the last hand-over restores no_answer_3 -> no_answer_3: no change, no event)
+select tests.assert((select count(*) from public.order_events where order_id = (select o from t) and event_type = 'status_change' and old_value is not null) = 14, 'status history recorded');
 
 -- Manager resolves the review and cancels
 select tests.login((select mgr from ids)); set role authenticated;

@@ -94,6 +94,9 @@ ECOTRACK order cannot be deleted). `maystro.live.ts` and `stock.live.ts` are rea
   **0034 (2026-12-12)**: time-based rotation `rotate_idle_orders` (cron, job `assignment`), off by default
   (`idle_rotation_enabled/minutes/statuses` in the assignment settings): only to confirmers online now; idle clock starts
   at the first confirmer connection of the day; shares `max_redistributions`; reason `idle_timeout`.
+  **0035 (2026-12-12)**: one state per confirmer per order: on any hand-over (`_assign_to`) an open order takes the
+  receiving confirmer's own last status (`order_assignments.status_at_end`) or `new`; confirmers see only their own
+  events/notes (+ non-status events since their current assignment) — `can_view_order_event`. Replaces 0033's reset.
 
 **Google Sheets import** (`src/lib/services/sheets-sync.ts`)
 * OAuth or public share link (CSV export by gid); sync every 5 min; header row auto-detected.

@@ -29,6 +29,8 @@ const sqlLiteral = (s) => `'${String(s).replace(/'/g, "''")}'`;
 
 try {
   await client.connect();
+  // Data fixes report what they changed with RAISE NOTICE: show it in the build log.
+  client.on('notice', (n) => console.log(`[migrate] notice: ${n.message}`));
   // DDL makes Supabase's API (PostgREST) reload its schema cache, which can fail on the small instance
   // (PGRST002 for every request): only run DDL when something actually has to change.
   const hasTable = (await client.query("select to_regclass('public._app_migrations') is not null as ok")).rows[0].ok;
