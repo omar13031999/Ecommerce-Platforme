@@ -381,7 +381,9 @@
     "bulkResendConfirm": "إعادة إرسال {count} طلبية إلى {provider}؟ الطرود الموجودة عند شركة التوصيل ستُحذف نهائياً أولاً ثم تُرسل طرود جديدة.",
     "bulkResent": "أُعيد إرسال {ok}، فشل {failed}",
     "bulkRecallConfirm": "حذف {count} طرد نهائياً من شركات التوصيل وإرجاع الطلبيات «مؤكدة للإرسال»؟",
-    "bulkRecalled": "استُرجع {ok}، فشل {failed}"
+    "bulkRecalled": "استُرجع {ok}، فشل {failed}",
+    "wa_confirmed": "تم التأكيد",
+    "waOther": "رسائل أخرى"
   },
   "deliveryPage": {
     "title": "التوصيل",

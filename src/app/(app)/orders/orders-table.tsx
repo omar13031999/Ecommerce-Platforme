@@ -122,7 +122,8 @@ export function OrdersTable({
       case 'phone': return (
         <div className="flex items-center gap-1">
           <span dir="ltr" className="tabular whitespace-nowrap">{r.phone}</span>
-          <WhatsAppButton iconOnly phone={r.phone} ctx={{ name: r.customer_name, reference: r.reference, total: formatDZD(r.total_amount, locale), products: r.order_items.map((i) => `${i.product_name} ×${i.quantity}`).join('، '), tracking: r.tracking_number }} />
+          <WhatsAppButton iconOnly phone={r.phone} ctx={{ name: r.customer_name, reference: r.reference, total: formatDZD(r.total_amount, locale), products: r.order_items.map((i) => `${i.product_name} ×${i.quantity}`).join('، '), tracking: r.tracking_number, confirmation: r.confirmation_status, delivery: r.delivery_status,
+            address: [r.commune, r.wilaya_code ? `ولاية ${r.wilaya_code}` : null].filter(Boolean).join('، ') }} />
         </div>
       );
       case 'elapsed': return <Elapsed since={r.ordered_at} />;

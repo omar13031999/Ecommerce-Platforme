@@ -381,7 +381,9 @@
     "bulkResendConfirm": "Renvoyer {count} commande(s) vers {provider} ? Les colis encore chez le transporteur seront d’abord supprimés définitivement.",
     "bulkResent": "{ok} renvoyée(s), {failed} échec(s)",
     "bulkRecallConfirm": "Supprimer définitivement {count} colis chez les transporteurs et remettre les commandes « à envoyer » ?",
-    "bulkRecalled": "{ok} récupérée(s), {failed} échec(s)"
+    "bulkRecalled": "{ok} récupérée(s), {failed} échec(s)",
+    "wa_confirmed": "Commande confirmée",
+    "waOther": "Autres messages"
   },
   "deliveryPage": {
     "title": "Livraison",

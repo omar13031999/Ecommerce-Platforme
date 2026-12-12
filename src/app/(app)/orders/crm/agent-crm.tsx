@@ -268,7 +268,12 @@ function CrmLine({ row, catalog, wilayas, communes, carriers = [], history, dupl
               <a href={`tel:${d.phone.replace(/\s/g, '')}`} aria-label={t('orders.call')}><Phone /></a>
             </Button>
           ) : null}
-          <WhatsAppButton phone={d.phone} ctx={{ name: d.customer_name, reference: row.reference, total: formatDZD(total, locale), products: productsLabel, tracking: row.tracking_number }} />
+          <WhatsAppButton phone={d.phone} ctx={{
+            name: d.customer_name, reference: row.reference, total: formatDZD(total, locale), products: productsLabel, tracking: row.tracking_number,
+            confirmation: row.confirmation_status, delivery: row.delivery_status,
+            address: [d.address.trim(), d.commune, wilayas.find((w) => w.code === d.wilaya_code)?.name].filter(Boolean).join('، ')
+              + (d.delivery_type === 'stopdesk' ? ` (${t('orders.stopdesk')})` : ''),
+          }} />
         </div>
         {row.phone2 ? <a dir="ltr" href={`tel:${row.phone2.replace(/\s/g, '')}`} className="tabular text-xs text-primary hover:underline">{row.phone2}</a> : null}
       </Cell>

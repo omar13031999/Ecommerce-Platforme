@@ -128,7 +128,11 @@ export function ConfirmationWorkspace({
             <div className="flex gap-1">
               <Input dir="ltr" className={cn('tabular', warn('phone'))} value={c.phone} onChange={(e) => set('phone', e.target.value)} />
               {c.phone ? <Button asChild size="icon" variant="success" className="shrink-0"><a href={`tel:${c.phone.replace(/\s/g, '')}`} aria-label={t('orders.call')}><Phone /></a></Button> : null}
-              <WhatsAppButton phone={c.phone} ctx={{ name: c.customer_name, reference, total: formatDZD(total, locale), products: lines.map((l) => `${l.product_name} ×${l.quantity}`).join('، ') }} />
+              <WhatsAppButton phone={c.phone} ctx={{
+                name: c.customer_name, reference, total: formatDZD(total, locale), products: lines.map((l) => `${l.product_name} ×${l.quantity}`).join('، '),
+                confirmation: status,
+                address: [c.address?.trim(), c.commune, wilayas.find((w) => w.code === c.wilaya_code)?.name].filter(Boolean).join('، '),
+              }} />
             </div></div>
           <div className="grid gap-1.5"><Label>{t('orders.phone2')}</Label>
             <div className="flex gap-1">
