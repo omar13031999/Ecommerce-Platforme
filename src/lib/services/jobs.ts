@@ -70,7 +70,9 @@ export async function runScheduledJobs(only?: string[]): Promise<JobResult[]> {
     results.push(await withLease('assignment', 120, async () => {
       const assigned = await db.rpc('assign_waiting_orders', { p_limit: 500 });
       const redistributed = await db.rpc('run_redistribution_sweep', { p_limit: 200 });
-      return { assigned: assigned.data, redistributed: redistributed.data };
+      // Time-based rotation (off unless enabled in Settings); absent before migration 0034.
+      const idle = await db.rpc('rotate_idle_orders', { p_limit: 50 });
+      return { assigned: assigned.data, redistributed: redistributed.data, idleRotated: idle.error ? `error: ${idle.error.message}` : idle.data };
     }));
   }
   if (want('postponed')) {

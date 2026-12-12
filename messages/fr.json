@@ -736,7 +736,12 @@
     "audit": "Journal d'audit",
     "action": "Action",
     "entity": "Élément",
-    "actor": "Par"
+    "actor": "Par",
+    "idleRotation": "Rotation au temps : déplacer une commande que personne ne touche",
+    "idleRotationHelp": "Toutes les 5 minutes : une commande ouverte sans aucun changement depuis la durée choisie passe à une autre confirmatrice connectée, et repart « nouvelle » chez elle (l’historique reste chez vous). Rien ne bouge si aucune confirmatrice n’est connectée ; le compteur démarre le matin à la première connexion. Respecte le maximum de redistributions et les produits attribués.",
+    "idleMinutes": "Après combien de temps sans activité",
+    "minutesN": "{m} minutes",
+    "idleStatuses": "Statuts concernés"
   },
   "integrations": {
     "title": "Intégrations",

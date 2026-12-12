@@ -15,6 +15,9 @@ const SCHEMAS = {
     max_redistributions: z.coerce.number().int().min(0).max(20),
     final_no_answer_status: z.enum(['no_answer_3', 'no_answer_4', 'no_answer_5', 'no_answer_6', 'no_answer_7', 'no_answer_8', 'no_answer_9']),
     final_action: z.enum(['review', 'cancel']),
+    idle_rotation_enabled: z.boolean().default(false),
+    idle_rotation_minutes: z.coerce.number().int().min(15).max(1440).default(60),
+    idle_rotation_statuses: z.array(z.enum(CONFIRMATION_STATUSES)).min(1).default(['new', 'no_answer_1', 'no_answer_2']),
   }),
   delivery: z.object({ auto_submit_enabled: z.boolean(), default_provider_id: z.guid().nullable() }),
   operational_costs: z.object({

@@ -31,7 +31,11 @@ function Toggle({ label, checked, onChange }: { label: string; checked: boolean;
 export function SettingsForms({ values, providers }: { values: V; providers: { id: string; name: string }[] }) {
   const t = useTranslations();
   const { run, pending } = useAction();
-  const [a, setA] = useState(values.assignment as { auto_assign_enabled: boolean; workload_statuses: string[]; redistribution_enabled: boolean; redistribution_threshold: number; max_redistributions: number; final_no_answer_status: string; final_action: string });
+  const [a, setA] = useState({
+    idle_rotation_enabled: false, idle_rotation_minutes: 60, idle_rotation_statuses: ['new', 'no_answer_1', 'no_answer_2'],
+    ...(values.assignment as object),
+  } as { auto_assign_enabled: boolean; workload_statuses: string[]; redistribution_enabled: boolean; redistribution_threshold: number; max_redistributions: number; final_no_answer_status: string; final_action: string;
+    idle_rotation_enabled: boolean; idle_rotation_minutes: number; idle_rotation_statuses: string[] });
   const [d, setD] = useState(values.delivery as { auto_submit_enabled: boolean; default_provider_id: string | null });
   const [o, setO] = useState(values.operational_costs as Record<'confirmation_cost' | 'packaging_cost' | 'storage_cost' | 'other_cost', number>);
   const [f, setF] = useState(values.finance as { include_customer_delivery_fee_in_revenue: boolean; product_recovered_on_return: boolean });
@@ -73,6 +77,25 @@ export function SettingsForms({ values, providers }: { values: V; providers: { i
               <Select value={a.final_action} onChange={(e) => setA({ ...a, final_action: e.target.value })}>
                 <option value="review">{t('settings.finalReview')}</option><option value="cancel">{t('settings.finalCancel')}</option>
               </Select>
+            </div>
+          </div>
+        </div>
+        <div className="grid gap-3 rounded-md border p-3">
+          <Toggle label={t('settings.idleRotation')} checked={a.idle_rotation_enabled} onChange={(v) => setA({ ...a, idle_rotation_enabled: v })} />
+          <p className="text-xs text-muted-foreground">{t('settings.idleRotationHelp')}</p>
+          <div className="grid gap-1.5 sm:max-w-xs">
+            <Label>{t('settings.idleMinutes')}</Label>
+            <Select value={a.idle_rotation_minutes} onChange={(e) => setA({ ...a, idle_rotation_minutes: Number(e.target.value) })}>
+              {[15, 30, 45, 60, 90, 120, 180, 240].map((m) => <option key={m} value={m}>{t('settings.minutesN', { m })}</option>)}
+            </Select>
+          </div>
+          <div className="grid gap-1.5">
+            <Label>{t('settings.idleStatuses')}</Label>
+            <div className="grid grid-cols-2 gap-1 sm:grid-cols-4">
+              {(['new', 'no_answer_1', 'no_answer_2', 'no_answer_3', 'no_answer_4', 'no_answer_5', 'unreachable', 'postponed'] as const).map((s) => (
+                <Toggle key={s} label={t(`confirmation.${s}`)} checked={a.idle_rotation_statuses.includes(s)}
+                  onChange={(v) => setA({ ...a, idle_rotation_statuses: v ? [...a.idle_rotation_statuses, s] : a.idle_rotation_statuses.filter((x) => x !== s) })} />
+              ))}
             </div>
           </div>
         </div>

@@ -91,6 +91,9 @@ ECOTRACK order cannot be deleted). `maystro.live.ts` and `stock.live.ts` are rea
   records (RLS `can_view_order_history`, transfer stamps `assigned_at = clock_timestamp()`); managers keep the full
   history (`metadata.reason = redistribution_reset`). Report **/team/gaps** (« الثغرات »): sleeping orders, status piles,
   per-confirmer rate vs. orders rescued after a transfer (`src/lib/gaps.ts`).
+  **0034 (2026-12-12)**: time-based rotation `rotate_idle_orders` (cron, job `assignment`), off by default
+  (`idle_rotation_enabled/minutes/statuses` in the assignment settings): only to confirmers online now; idle clock starts
+  at the first confirmer connection of the day; shares `max_redistributions`; reason `idle_timeout`.
 
 **Google Sheets import** (`src/lib/services/sheets-sync.ts`)
 * OAuth or public share link (CSV export by gid); sync every 5 min; header row auto-detected.
