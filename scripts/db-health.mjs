@@ -49,6 +49,25 @@ try {
       and h.database is not distinct from w.database and h.relation is not distinct from w.relation
       and h.classid is not distinct from w.classid and h.objid is not distinct from w.objid and h.transactionid is not distinct from w.transactionid
     left join pg_stat_activity ha on ha.pid=h.pid limit 10`);
+  // TEMPORARY owner-requested check (read only, prints until 2026-12-14): Google Sheets import after the
+  // Google token expired on 13/12. Sources, connections, last runs, orders imported today. No phone numbers.
+  if (Date.now() < Date.parse('2026-12-14T00:00:00Z')) {
+    const line = async (label, sql) => {
+      try { const { rows } = await client.query(sql); log('SHEETS', label, rows.length); for (const r of rows) log('SHEETS', label, JSON.stringify(r)); }
+      catch (e) { log('SHEETS', label, 'ERROR', e.message); }
+    };
+    await line('sources', `select s.name, s.spreadsheet_id, s.worksheet_title as tab, s.sync_enabled, s.sync_interval_minutes as every,
+        to_char(s.last_synced_at at time zone 'Africa/Algiers','DD/MM HH24:MI') as last_sync, s.last_sync_status, left(coalesce(s.last_sync_error,''),160) as err,
+        s.consecutive_failures as fails, c.account_label as google, c.status as conn, to_char(c.updated_at at time zone 'Africa/Algiers','DD/MM HH24:MI') as conn_updated
+      from public.sheet_sources s left join public.integration_connections c on c.id = s.connection_id`);
+    await line('connections', `select account_label, status, to_char(updated_at at time zone 'Africa/Algiers','DD/MM HH24:MI') as updated, left(coalesce(last_error,''),120) as err from public.integration_connections where provider='google'`);
+    await line('runs', `select to_char(started_at at time zone 'Africa/Algiers','DD/MM HH24:MI') as at, trigger, status, left(coalesce(error,''),120) as err, stats
+      from public.sync_runs where kind='google_sheets' and started_at > now() - interval '30 hours' and (status <> 'success' or (stats->>'created')::int > 0 or started_at > now() - interval '40 minutes')
+      order by started_at desc limit 40`);
+    await line('imported today', `select o.reference as ref, to_char(o.created_at at time zone 'Africa/Algiers','HH24:MI') as imported, to_char(o.ordered_at at time zone 'Africa/Algiers','DD/MM HH24:MI') as ordered,
+        o.external_id as ext, o.needs_review as review, o.confirmation_status::text as st, left(o.customer_name,20) as name
+      from public.orders o where o.source='google_sheets' and o.created_at >= timestamptz '2026-12-12 18:00:00+01' order by o.created_at`);
+  }
   const t0 = Date.now();
   await q('catalog probe', `select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public'`);
   log('catalog probe ms', Date.now() - t0);
