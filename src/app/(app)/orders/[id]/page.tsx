@@ -66,7 +66,9 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
   // Confirmers never see when an order came in, so they don't skip the old ones.
   const hideOrderDate = session.profile.role === 'agent';
   const isAssigned = order.assigned_to === session.userId;
-  const canWork = (isAssigned || session.can('orders.manage')) && ['not_submitted', 'submission_failed'].includes(order.delivery_status);
+  // A confirmer who sees an order that is not hers sees it through the shared pool (open orders only).
+  const inSharedPool = !isAssigned && !session.can('orders.view_all');
+  const canWork = (isAssigned || inSharedPool || session.can('orders.manage')) && ['not_submitted', 'submission_failed'].includes(order.delivery_status);
   const wilaya = order.wilayas as { name_fr: string; name_ar: string } | null;
   const trackingUrl = provider?.tracking_url_template && order.tracking_number ? provider.tracking_url_template.replace('{tracking}', encodeURIComponent(order.tracking_number)) : null;
   const statusLabel = (v: string | null) => (v && isConfirmationStatus(v) ? t(`confirmation.${v}`) : v ?? '—');

@@ -745,7 +745,9 @@
     "idleRotationHelp": "Toutes les 5 minutes : une commande ouverte sans aucun changement depuis la durée choisie passe à une autre confirmatrice connectée, et repart « nouvelle » chez elle (l’historique reste chez vous). Rien ne bouge si aucune confirmatrice n’est connectée ; le compteur démarre le matin à la première connexion. Respecte le maximum de redistributions et les produits attribués.",
     "idleMinutes": "Après combien de temps sans activité",
     "minutesN": "{m} minutes",
-    "idleStatuses": "Statuts concernés"
+    "idleStatuses": "Statuts concernés",
+    "sharedPool": "Mode commandes partagées (toutes les confirmatrices voient toutes les commandes ouvertes)",
+    "sharedPoolHelp": "Activé : chaque commande ni confirmée ni annulée est visible par toutes les confirmatrices ; celle qui la traite la prend. Une fois confirmée ou annulée, elle reste chez elle seule et disparaît chez les autres. Les rotations automatiques sont suspendues. Désactivez pour revenir à la répartition normale."
   },
   "integrations": {
     "title": "Intégrations",

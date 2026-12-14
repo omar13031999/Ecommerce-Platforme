@@ -1,4 +1,5 @@
 'use client';
+import { cn } from '@/lib/utils';
 import { useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
@@ -32,10 +33,10 @@ export function SettingsForms({ values, providers }: { values: V; providers: { i
   const t = useTranslations();
   const { run, pending } = useAction();
   const [a, setA] = useState({
-    idle_rotation_enabled: false, idle_rotation_minutes: 60, idle_rotation_statuses: ['new', 'no_answer_1', 'no_answer_2'],
+    shared_pool_enabled: false, idle_rotation_enabled: false, idle_rotation_minutes: 60, idle_rotation_statuses: ['new', 'no_answer_1', 'no_answer_2'],
     ...(values.assignment as object),
   } as { auto_assign_enabled: boolean; workload_statuses: string[]; redistribution_enabled: boolean; redistribution_threshold: number; max_redistributions: number; final_no_answer_status: string; final_action: string;
-    idle_rotation_enabled: boolean; idle_rotation_minutes: number; idle_rotation_statuses: string[] });
+    shared_pool_enabled: boolean; idle_rotation_enabled: boolean; idle_rotation_minutes: number; idle_rotation_statuses: string[] });
   const [d, setD] = useState(values.delivery as { auto_submit_enabled: boolean; default_provider_id: string | null });
   const [o, setO] = useState(values.operational_costs as Record<'confirmation_cost' | 'packaging_cost' | 'storage_cost' | 'other_cost', number>);
   const [f, setF] = useState(values.finance as { include_customer_delivery_fee_in_revenue: boolean; product_recovered_on_return: boolean });
@@ -79,6 +80,10 @@ export function SettingsForms({ values, providers }: { values: V; providers: { i
               </Select>
             </div>
           </div>
+        </div>
+        <div className={cn('grid gap-2 rounded-md border p-3', a.shared_pool_enabled && 'border-amber-400 bg-amber-50')}>
+          <Toggle label={t('settings.sharedPool')} checked={a.shared_pool_enabled} onChange={(v) => setA({ ...a, shared_pool_enabled: v })} />
+          <p className="text-xs text-muted-foreground">{t('settings.sharedPoolHelp')}</p>
         </div>
         <div className="grid gap-3 rounded-md border p-3">
           <Toggle label={t('settings.idleRotation')} checked={a.idle_rotation_enabled} onChange={(v) => setA({ ...a, idle_rotation_enabled: v })} />

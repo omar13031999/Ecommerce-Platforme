@@ -42,7 +42,8 @@ export default async function ReassignmentsPage({ searchParams }: { searchParams
 
   let q = supabase.from('order_events').select('id, order_id, actor_id, old_value, new_value, created_at, metadata')
     .eq('event_type', 'assignment').not('old_value', 'is', null).not('new_value', 'is', null)
-    .gte('created_at', from.toISOString()).order('created_at', { ascending: false }).limit(1000);
+    .gte('created_at', from.toISOString()).or('metadata->>reason.is.null,metadata->>reason.neq.shared_claim') // shared-pool claims are not hand-overs
+    .order('created_at', { ascending: false }).limit(1000);
   if (to) q = q.lt('created_at', to.toISOString());
   if (sp.agent) q = q.or(`old_value.eq.${sp.agent},new_value.eq.${sp.agent}`);
   const [{ data: evData }, { data: people }] = await Promise.all([q, supabase.from('profiles').select('id, full_name, email, role')]);

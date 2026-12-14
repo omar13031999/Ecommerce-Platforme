@@ -61,11 +61,13 @@ function draftOf(r: CrmRow): Draft {
  * wilaya, commune, product, price, total, actions). On a phone every line becomes a card with the
  * same fields, so nothing has to be scrolled sideways.
  */
-export function AgentCrm({ rows, catalog, wilayas, communes, history, duplicates = {}, carriers = [], carrierNames = {}, currentUserId, isManager, isOwner = false }: {
+export function AgentCrm({ rows, catalog, wilayas, communes, history, duplicates = {}, carriers = [], carrierNames = {}, currentUserId, isManager, isOwner = false, sharedPool = false }: {
   rows: CrmRow[]; catalog: CrmCatalogItem[]; wilayas: { code: number; name: string }[]; communes: CommuneOption[];
   history: Record<string, PhoneHistory>; duplicates?: Record<string, CrmDuplicate>; carriers?: CrmCarrier[];
   /** id -> name of every delivery company (to name the one holding a parcel). */
   carrierNames?: Record<string, string>; currentUserId: string; isManager: boolean; isOwner?: boolean;
+  /** Shared pool mode: every order this confirmer sees that is not hers is an open order of the common pool. */
+  sharedPool?: boolean;
 }) {
   const t = useTranslations();
   if (!rows.length) return <p className="p-8 text-center text-sm text-muted-foreground">{t('crm.empty')}</p>;
@@ -86,7 +88,7 @@ export function AgentCrm({ rows, catalog, wilayas, communes, history, duplicates
         <tbody className="max-md:grid max-md:gap-3">
           {rows.map((r) => (
             <CrmLine key={`${r.id}:${r.version}`} row={r} catalog={catalog} wilayas={wilayas} communes={communes} carriers={carriers}
-              history={history[normalizePhone(r.phone)]} duplicate={r.possible_duplicate_of ? duplicates[r.possible_duplicate_of] ?? null : null} canWork={(isManager || r.assigned_to === currentUserId) && EDITABLE_DELIVERY.includes(r.delivery_status)}
+              history={history[normalizePhone(r.phone)]} duplicate={r.possible_duplicate_of ? duplicates[r.possible_duplicate_of] ?? null : null} canWork={(isManager || r.assigned_to === currentUserId || sharedPool) && EDITABLE_DELIVERY.includes(r.delivery_status)}
               isManager={isManager} isOwner={isOwner} carrierName={r.delivery_provider_id ? names[r.delivery_provider_id] ?? null : null}
               canRecall={(isManager || r.assigned_to === currentUserId) && carriers.length > 0 && AT_CARRIER.includes(r.delivery_status)} />
           ))}

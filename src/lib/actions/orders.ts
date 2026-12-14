@@ -10,6 +10,16 @@ import { recallOrder, resendOrders, submitOrders, type RecallResult, type Submit
 
 const uuid = z.guid();
 const uuids = z.array(uuid).min(1).max(500);
+/**
+ * Shared pool mode: before a confirmer works on an open order of the common pool, it becomes hers
+ * (claim_shared_order). Returns the expected version to use next (the new one after a claim).
+ */
+async function claimIfShared(supabase: Awaited<ReturnType<typeof createClient>>, orderId: string, version?: number) {
+  const { data, error } = await supabase.rpc('claim_shared_order', { p_order_id: orderId, p_expected_version: version ?? null });
+  if (error) throw fromDbError(error);
+  return typeof data === 'number' ? data : version;
+}
+
 const note = z.string().trim().max(4000).optional().transform((v) => (v ? v : undefined));
 
 /** Agent/manager status change. Authorization & transitions enforced in SQL. */
@@ -20,8 +30,9 @@ export async function changeConfirmationStatus(input: { orderId: string; status:
     // Confirmers must say why the customer cancelled (the reason is the status change's note in the history).
     if (p.status === 'cancelled' && !session.can('orders.manage') && !isValidCancelReason(p.note)) throw new AppError('cancel_reason_required');
     const supabase = await createClient();
+    const version = await claimIfShared(supabase, p.orderId, p.version);
     const { data, error } = await supabase.rpc('set_confirmation_status', {
-      p_order_id: p.orderId, p_status: p.status, p_note: p.note ?? null, p_expected_version: p.version ?? null,
+      p_order_id: p.orderId, p_status: p.status, p_note: p.note ?? null, p_expected_version: version ?? null,
     });
     if (error) throw fromDbError(error);
     return data as { version: number; redistributed_to: string | null };
@@ -33,6 +44,7 @@ export async function addOrderNote(input: { orderId: string; body: string }) {
     const session = await requireUser();
     const p = z.object({ orderId: uuid, body: z.string().trim().min(1).max(4000) }).parse(input);
     const supabase = await createClient();
+    await claimIfShared(supabase, p.orderId);
     const { error } = await supabase.from('order_notes').insert({ order_id: p.orderId, author_id: session.userId, body: p.body });
     if (error) throw fromDbError(error);
   });
@@ -58,7 +70,8 @@ export async function updateOrderCustomer(input: { orderId: string; version?: nu
     const patch = customerSchema.safeParse(input.patch);
     if (!patch.success) throw new AppError('invalid_input', 400, patch.error.flatten().fieldErrors);
     const supabase = await createClient();
-    const { data, error } = await supabase.rpc('update_order_customer', { p_order_id: id, p_patch: patch.data, p_expected_version: input.version ?? null });
+    const version = await claimIfShared(supabase, id, input.version);
+    const { data, error } = await supabase.rpc('update_order_customer', { p_order_id: id, p_patch: patch.data, p_expected_version: version ?? null });
     if (error) throw fromDbError(error);
     return data as number;
   });
@@ -80,7 +93,8 @@ export async function updateOrderItems(input: { orderId: string; version?: numbe
     const items = itemsSchema.safeParse(input.items);
     if (!items.success) throw new AppError('invalid_items', 400);
     const supabase = await createClient();
-    const { data, error } = await supabase.rpc('update_order_items', { p_order_id: id, p_items: items.data, p_expected_version: input.version ?? null });
+    const version = await claimIfShared(supabase, id, input.version);
+    const { data, error } = await supabase.rpc('update_order_items', { p_order_id: id, p_items: items.data, p_expected_version: version ?? null });
     if (error) throw fromDbError(error);
     return data as number;
   });
@@ -194,8 +208,9 @@ export async function postponeOrder(input: { orderId: string; until: string; not
     await requireUser();
     const p = z.object({ orderId: uuid, until: z.string().datetime({ offset: true }), note, version: z.number().int().optional() }).parse(input);
     const supabase = await createClient();
+    const version = await claimIfShared(supabase, p.orderId, p.version);
     const { data, error } = await supabase.rpc('postpone_order', {
-      p_order_id: p.orderId, p_until: p.until, p_note: p.note ?? null, p_expected_version: p.version ?? null,
+      p_order_id: p.orderId, p_until: p.until, p_note: p.note ?? null, p_expected_version: version ?? null,
     });
     if (error) throw fromDbError(error);
     return data as { version: number; postponed_until: string };

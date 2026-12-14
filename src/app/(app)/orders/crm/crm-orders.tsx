@@ -103,7 +103,8 @@ export async function CrmOrders({ session, supabase, sp, preview }: { session: S
   const locale = (await getLocale()) as AppLocale;
   const page = Math.max(1, Number(sp.page) || 1);
   const size = [25, 50, 100].includes(Number(sp.size)) ? Number(sp.size) : 25;
-  const { data: ws } = await supabase.rpc('workload_statuses');
+  const [{ data: ws }, { data: shared }] = await Promise.all([supabase.rpc('workload_statuses'), supabase.rpc('shared_pool_on')]);
+  const sharedPool = shared === true;
   const { query } = applyOrderFilters(supabase.from('orders').select(CRM_SELECT, { count: 'exact' }), sp, (ws ?? ['new']) as string[]);
   const sortKey = crmSortKey(sp, (await cookies()).get(CRM_SORT_COOKIE)?.value);
   const { sort: col, dir } = CRM_SORTS[sortKey];
@@ -180,6 +181,7 @@ export async function CrmOrders({ session, supabase, sp, preview }: { session: S
           currentUserId={session.userId}
           isManager={session.can('orders.manage')}
           isOwner={session.profile.role === 'admin'}
+          sharedPool={sharedPool}
         />
       </div>
       <Pagination page={page} pageSize={size} total={count ?? 0} searchParams={{ ...(sp as Record<string, string | undefined>), ...(preview ? { crm: '1' } : {}) }} />
