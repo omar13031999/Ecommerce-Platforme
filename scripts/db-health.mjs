@@ -49,6 +49,18 @@ try {
       and h.database is not distinct from w.database and h.relation is not distinct from w.relation
       and h.classid is not distinct from w.classid and h.objid is not distinct from w.objid and h.transactionid is not distinct from w.transactionid
     left join pg_stat_activity ha on ha.pid=h.pid limit 10`);
+  // Owner-requested 2026-12-14 (ONE TIME, marker): Navex parcels stay "Prêt à expédier" (no automatic
+  // "Expédier"): set auto_validate=false in the Navex provider config, keeping every other config key.
+  {
+    const marker = 'ops-navex-auto-validate-off-2026-12-14';
+    const done = (await client.query('select 1 from public._app_migrations where name = $1', [marker]).catch(() => ({ rowCount: 1 }))).rowCount;
+    await q('navex config before', `select id, name, code, config from public.delivery_providers where code = 'ecotrack' order by name`);
+    if (!done) {
+      await q('navex auto_validate off (once)', `update public.delivery_providers set config = coalesce(config, '{}'::jsonb) || '{"auto_validate": false}'::jsonb
+        where code = 'ecotrack' and name ilike '%navex%' returning name, config`);
+      await client.query('insert into public._app_migrations (name) values ($1) on conflict do nothing', [marker]);
+    }
+  }
   const t0 = Date.now();
   await q('catalog probe', `select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public'`);
   log('catalog probe ms', Date.now() - t0);
