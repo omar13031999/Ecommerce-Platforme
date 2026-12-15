@@ -18,7 +18,7 @@ import { normalizePhone, type PhoneHistory } from './crm-status';
 
 const CRM_SELECT =
   'id, reference, version, customer_name, phone, phone2, address, wilaya_code, commune, delivery_type, delivery_fee, discount, total_amount, ' +
-  'confirmation_status, delivery_status, delivery_provider_id, tracking_number, postponed_until, ordered_at, needs_review, possible_duplicate_of, customer_blocked, assigned_to, ' +
+  'confirmation_status, my_confirmation_status, delivery_status, delivery_provider_id, tracking_number, postponed_until, ordered_at, needs_review, possible_duplicate_of, customer_blocked, assigned_to, ' +
   'order_items(id, product_id, product_name, quantity, unit_price, created_at)';
 
 /**
@@ -105,16 +105,20 @@ export async function CrmOrders({ session, supabase, sp, preview }: { session: S
   const size = [25, 50, 100].includes(Number(sp.size)) ? Number(sp.size) : 25;
   const [{ data: ws }, { data: shared }] = await Promise.all([supabase.rpc('workload_statuses'), supabase.rpc('shared_pool_on')]);
   const sharedPool = shared === true;
-  const { query } = applyOrderFilters(supabase.from('orders').select(CRM_SELECT, { count: 'exact' }), sp, (ws ?? ['new']) as string[]);
+  // Shared pool: every confirmer filters, sorts and sees HER own status of each order (0038).
+  const STATUS = 'my_confirmation_status' as const;
+  const { query } = applyOrderFilters(supabase.from('orders').select(CRM_SELECT, { count: 'exact' }), sp, (ws ?? ['new']) as string[], STATUS);
   const sortKey = crmSortKey(sp, (await cookies()).get(CRM_SORT_COOKIE)?.value);
-  const { sort: col, dir } = CRM_SORTS[sortKey];
+  const { sort: sortCol, dir } = CRM_SORTS[sortKey];
+  const col = sortCol === 'confirmation_status' ? STATUS : sortCol;
   let ordered = query.order(col, { ascending: dir === 'asc' });
   // Same status: the one waiting longest since the last call comes first.
-  if (col === 'confirmation_status') ordered = ordered.order('updated_at', { ascending: true });
+  if (col === STATUS) ordered = ordered.order('updated_at', { ascending: true });
   const { data, count, error } = await ordered.order('id').range((page - 1) * size, page * size - 1);
   if (error) throw fromDbError(error);
-  const baseRows = ((data ?? []) as unknown as CrmRow[]).map((r) => ({
+  const baseRows = ((data ?? []) as unknown as (CrmRow & { my_confirmation_status?: CrmRow['confirmation_status'] })[]).map(({ my_confirmation_status, ...r }) => ({
     ...r,
+    confirmation_status: my_confirmation_status ?? r.confirmation_status,
     order_items: [...r.order_items].sort((a, b) => String((a as { created_at?: string }).created_at ?? '').localeCompare(String((b as { created_at?: string }).created_at ?? ''))),
   }));
   const reasons = await cancelReasons(supabase, baseRows.filter((r) => r.confirmation_status === 'cancelled').map((r) => r.id));
@@ -128,7 +132,7 @@ export async function CrmOrders({ session, supabase, sp, preview }: { session: S
   const counts = await Promise.all((['process', 'confirmed', 'tracking', 'closed'] as const).map(async (v) => {
     const rule = viewRule(v);
     let cq = supabase.from('orders').select('id', { count: 'exact', head: true });
-    if (rule.status) cq = cq.in('confirmation_status', rule.status);
+    if (rule.status) cq = cq.in(STATUS, rule.status);
     if (rule.delivery) cq = cq.in('delivery_status', rule.delivery);
     if (rule.notDelivery) cq = cq.not('delivery_status', 'in', `(${rule.notDelivery.join(',')})`);
     return (await cq).count ?? 0;

@@ -12,6 +12,13 @@ import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import pg from 'pg';
 
+// Preview builds (any branch other than the production one) share the production database
+// variables: they must never change it. Only production deployments (or a local run) migrate.
+if (process.env.VERCEL && process.env.VERCEL_ENV !== 'production') {
+  console.log(`[migrate] ${process.env.VERCEL_ENV ?? 'non-production'} build — database left untouched`);
+  process.exit(0);
+}
+
 const url = process.env.POSTGRES_URL_NON_POOLING || process.env.POSTGRES_URL || process.env.DATABASE_URL;
 if (!url) {
   console.log('[migrate] no database URL configured — skipping');

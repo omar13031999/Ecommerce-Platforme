@@ -73,7 +73,8 @@ reset role;
 -- B sees the order but none of the previous history
 select tests.login((select b from ids)); set role authenticated;
 select tests.assert((select count(*) from public.orders where id = (select o from t)) = 1, 'B sees the order');
-select tests.assert((select count(*) from public.order_events where order_id = (select o from t)) = 0, 'B does not see the previous history');
+select tests.assert((select count(*) from public.order_events where order_id = (select o from t)
+  and (event_type in ('status_change', 'assignment') or note is not null or actor_id = (select a from ids))) = 0, 'B does not see A''s calls, notes or hand-overs');
 select tests.assert((select count(*) from public.order_redistributions where order_id = (select o from t)) = 0, 'B does not see the transfer record');
 reset role;
 
