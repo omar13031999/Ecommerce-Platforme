@@ -42,9 +42,13 @@ export function viewRule(view: OrderView): { status?: string[]; delivery?: strin
 }
 const NO_ANSWER = ['no_answer_1', 'no_answer_2', 'no_answer_3', 'no_answer_4', 'no_answer_5', 'no_answer_6', 'no_answer_7', 'no_answer_8', 'no_answer_9'];
 
-/** Applies list filters to a PostgREST query builder (RLS still applies). */
+/**
+ * Applies list filters to a PostgREST query builder (RLS still applies).
+ * statusCol: the confirmers' list passes 'my_confirmation_status' (computed column, migration 0038):
+ * in the shared pool each confirmer filters on HER own status of the order, not the holder's.
+ */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function applyOrderFilters<Q extends { [k: string]: any }>(query: Q, sp: OrderSearchParams, workloadStatuses: string[]): { query: Q; range: DateRange | null } {
+export function applyOrderFilters<Q extends { [k: string]: any }>(query: Q, sp: OrderSearchParams, workloadStatuses: string[], statusCol: 'confirmation_status' | 'my_confirmation_status' = 'confirmation_status'): { query: Q; range: DateRange | null } {
   let q = query;
   let range: DateRange | null = null;
   if (sp.range) {
@@ -61,15 +65,15 @@ export function applyOrderFilters<Q extends { [k: string]: any }>(query: Q, sp: 
     q = q.or(ors.join(','));
   }
   if (sp.status) {
-    if (sp.status === 'active') q = q.in('confirmation_status', workloadStatuses);
-    else if (sp.status === 'no_answer') q = q.in('confirmation_status', NO_ANSWER);
-    else if (isConfirmationStatus(sp.status)) q = q.eq('confirmation_status', sp.status);
+    if (sp.status === 'active') q = q.in(statusCol, workloadStatuses);
+    else if (sp.status === 'no_answer') q = q.in(statusCol, NO_ANSWER);
+    else if (isConfirmationStatus(sp.status)) q = q.eq(statusCol, sp.status);
   }
   // Tabs: an explicit status / delivery filter replaces that part of the tab's rule.
   // Without an explicit tab, a status/delivery filter (dashboard links…) searches every order.
   const view = ORDER_VIEWS.includes(sp.view as OrderView) ? (sp.view as OrderView) : sp.status || sp.delivery || sp.q?.trim() ? 'all' : 'process';
   const rule = viewRule(view);
-  if (rule.status && !sp.status) q = q.in('confirmation_status', rule.status);
+  if (rule.status && !sp.status) q = q.in(statusCol, rule.status);
   if (rule.delivery && !sp.delivery) q = q.in('delivery_status', rule.delivery);
   if (rule.notDelivery && !sp.delivery) q = q.not('delivery_status', 'in', `(${rule.notDelivery.join(',')})`);
   if (sp.delivery) {
@@ -88,7 +92,7 @@ export function applyOrderFilters<Q extends { [k: string]: any }>(query: Q, sp: 
   if (sp.blocked === '1') q = q.eq('customer_blocked', true);
   if (sp.review === '1') q = q.eq('needs_review', true);
   if (sp.unmatched === '1') q = q.eq('has_unmatched_items', true);
-  if (sp.queue === 'waiting') q = q.is('assigned_to', null).in('confirmation_status', workloadStatuses);
+  if (sp.queue === 'waiting') q = q.is('assigned_to', null).in(statusCol, workloadStatuses);
   return { query: q, range };
 }
 

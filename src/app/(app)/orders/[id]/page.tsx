@@ -26,7 +26,9 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
   const locale = (await getLocale()) as AppLocale;
   const supabase = await createClient();
 
-  const { data: order } = await supabase.from('orders').select('*, wilayas(name_fr, name_ar)').eq('id', id).maybeSingle();
+  const { data: row } = await supabase.from('orders').select('*, my_confirmation_status, wilayas(name_fr, name_ar)').eq('id', id).maybeSingle();
+  // Shared pool: a confirmer sees HER own status of the order (equals the real one for managers and the holder).
+  const order = row ? (({ my_confirmation_status, ...o }) => ({ ...o, confirmation_status: (my_confirmation_status ?? o.confirmation_status) as typeof o.confirmation_status }))(row as typeof row & { my_confirmation_status?: string | null }) : null;
   if (!order) {
     return (
       <Card className="mx-auto mt-10 max-w-md">
