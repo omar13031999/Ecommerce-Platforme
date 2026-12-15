@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, ArrowDown, ArrowUp, Columns3, Copy, PackageX, PhoneMissed, RotateCcw, Send, Trash2, Undo2, UserMinus, UserPlus, Wand2 } from 'lucide-react';
+import { AlertTriangle, ArrowDown, ArrowUp, Columns3, Copy, PackageX, PhoneMissed, RotateCcw, Send, Trash2, Truck, Undo2, UserMinus, UserPlus, Wand2 } from 'lucide-react';
 import { Table, TBody, TD, TH, THead, TR } from '@/components/ui/table';
 import { Checkbox, Select } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -17,7 +17,7 @@ import { CancelReasonDialog } from '@/components/app/cancel-reason-dialog';
 import { WhatsAppButton } from '@/components/app/whatsapp-button';
 import { formatDZD, formatDateTime, type AppLocale } from '@/lib/format';
 import { CONFIRMATION_STATUSES, nextNoAnswer, type ConfirmationStatus, type DeliveryStatus } from '@/lib/domain/statuses';
-import { assignOrders, autoAssignOrders, blockOrderPhones, bulkChangeStatus, changeConfirmationStatus, deleteOrders, recallManyFromCarrier, resendToDelivery, submitToDelivery, unassignOrders } from '@/lib/actions/orders';
+import { assignOrders, autoAssignOrders, blockOrderPhones, bulkChangeStatus, changeConfirmationStatus, deleteOrders, recallManyFromCarrier, resendToDelivery, shipAtCarrier, submitToDelivery, unassignOrders } from '@/lib/actions/orders';
 
 export type OrderRow = {
   id: string; reference: number; external_id: string | null; source: string; customer_name: string; phone: string;
@@ -189,6 +189,10 @@ export function OrdersTable({
                 <Button size="sm" variant="outline" className="border-destructive/50 text-destructive hover:bg-destructive/10" disabled={pending}
                   onClick={() => { if (confirm(t('orders.bulkRecallConfirm', { count: ids.length }))) run(() => recallManyFromCarrier({ orderIds: ids }), { success: (d) => { const f = d?.results.find((r) => !r.ok); return t('orders.bulkRecalled', { ok: d?.ok ?? 0, failed: d?.failed ?? 0 }) + (f && !f.ok ? ` — ${f.details ?? t(f.error === 'recall_not_allowed' ? 'orders.recallNotAllowed' : 'orders.recallFailed')}` : ''); } }); }}>
                   <Undo2 />{t('orders.recallShort')}
+                </Button>
+                <Button size="sm" variant="outline" disabled={pending}
+                  onClick={() => { if (confirm(t('orders.shipConfirm', { count: ids.length }))) run(() => shipAtCarrier({ orderIds: ids }), { success: (d) => t('orders.shipped', { ok: d?.ok ?? 0, failed: d?.failed.length ?? 0, skipped: d?.notWaiting ?? 0 }) + (d?.failed[0] ? ` — #${d.failed[0].reference}: ${d.failed[0].error}` : '') }); }}>
+                  <Truck />{t('orders.shipNow')}
                 </Button>
               </>
             ) : null}

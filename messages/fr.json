@@ -384,7 +384,15 @@
     "bulkRecallConfirm": "Supprimer définitivement {count} colis chez les transporteurs et remettre les commandes « à envoyer » ?",
     "bulkRecalled": "{ok} récupérée(s), {failed} échec(s)",
     "wa_confirmed": "Commande confirmée",
-    "waOther": "Autres messages"
+    "waOther": "Autres messages",
+    "shipNow": "Expédier (Navex)",
+    "shipNowAt": "Expédier maintenant chez {provider}",
+    "shipHelp": "Pour les colis en attente « Prêt à expédier ». Sinon, ils partent automatiquement à 19:00.",
+    "shipConfirm": "Expédier les colis de {count} commande(s) chez le transporteur ? (seulement ceux en « Prêt à expédier »)",
+    "shipped": "Expédiés : {ok} · échecs : {failed} · pas en attente : {skipped}",
+    "shippedOne": "Colis expédié chez {provider}.",
+    "shipFailed": "Expédition impossible",
+    "shipNotWaiting": "Ce colis n’est pas en « Prêt à expédier » (déjà expédié ?)."
   },
   "deliveryPage": {
     "title": "Livraison",

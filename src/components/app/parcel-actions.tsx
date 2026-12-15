@@ -3,12 +3,12 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { Package, RotateCcw, Undo2 } from 'lucide-react';
+import { Package, RotateCcw, Truck, Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Select, Textarea } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { recallFromCarrier, resendToDelivery } from '@/lib/actions/orders';
+import { recallFromCarrier, resendToDelivery, shipAtCarrier } from '@/lib/actions/orders';
 import { cn } from '@/lib/utils';
 
 type Carrier = { id: string; name: string };
@@ -57,6 +57,19 @@ export function ParcelActions({ orderId, reference, tracking, providerName, curr
     }
   }
 
+  async function ship() {
+    setBusy(true);
+    try {
+      const r = await shipAtCarrier({ orderIds: [orderId] });
+      if (!r.ok) { toast.error(t('orders.shipFailed')); return; }
+      const d = r.data!;
+      if (d.ok) { toast.success(t('orders.shippedOne', { provider })); setOpen(false); router.refresh(); return; }
+      setRefusal(d.failed[0]?.error ? `${t('orders.shipFailed')} (${d.failed[0].error})` : t('orders.shipNotWaiting'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function resend() {
     if (!target) return;
     setBusy(true);
@@ -94,6 +107,13 @@ export function ParcelActions({ orderId, reference, tracking, providerName, curr
       <DialogContent>
         <DialogHeader><DialogTitle>#{reference} · {t('orders.parcelActions')}</DialogTitle></DialogHeader>
         <p className="text-sm text-muted-foreground">{t('orders.parcelHelp', { provider, tracking: tracking ?? '—' })}</p>
+
+        <div className="grid gap-1 rounded-md border p-3">
+          <Button disabled={busy} className="bg-green-600 text-white hover:bg-green-700" onClick={() => void ship()}>
+            <Truck />{t('orders.shipNowAt', { provider })}
+          </Button>
+          <p className="text-xs text-muted-foreground">{t('orders.shipHelp')}</p>
+        </div>
 
         {carriers.length ? (
           <div className="grid gap-2 rounded-md border p-3">

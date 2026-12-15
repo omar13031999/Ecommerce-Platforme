@@ -384,7 +384,15 @@
     "bulkRecallConfirm": "حذف {count} طرد نهائياً من شركات التوصيل وإرجاع الطلبيات «مؤكدة للإرسال»؟",
     "bulkRecalled": "استُرجع {ok}، فشل {failed}",
     "wa_confirmed": "تم التأكيد",
-    "waOther": "رسائل أخرى"
+    "waOther": "رسائل أخرى",
+    "shipNow": "Expédier (نافيكس)",
+    "shipNowAt": "Expédier الآن عند {provider}",
+    "shipHelp": "للطرود التي تنتظر في «Prêt à expédier». إن لم تفعل، تُرسل تلقائياً على الساعة 19:00.",
+    "shipConfirm": "إرسال «Expédier» لطرود {count} طلبية عند شركة التوصيل؟ (فقط التي تنتظر في Prêt à expédier)",
+    "shipped": "Expédié: {ok} · فشل: {failed} · ليست في الانتظار: {skipped}",
+    "shippedOne": "تم «Expédier» عند {provider}.",
+    "shipFailed": "تعذّر «Expédier»",
+    "shipNotWaiting": "هذا الطرد ليس في «Prêt à expédier» (ربما أُرسل من قبل)."
   },
   "deliveryPage": {
     "title": "التوصيل",

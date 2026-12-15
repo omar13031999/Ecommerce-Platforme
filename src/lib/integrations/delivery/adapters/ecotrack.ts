@@ -33,7 +33,7 @@ import type { DeliveryStatus } from '@/lib/domain/statuses';
  * automatic when every order line is matched to a product with a SKU.
  */
 
-type EcotrackConfig = { auto_validate?: boolean; ask_collection?: boolean; operation_type?: number; use_stock?: boolean };
+type EcotrackConfig = { auto_validate?: boolean; ask_collection?: boolean; operation_type?: number; use_stock?: boolean; auto_ship_time?: string };
 
 /** Stock mode: explicit config, otherwise automatic when every line has a product reference (SKU). */
 const stockMode = (c: EcotrackConfig, input: ShipmentInput) => c.use_stock ?? (input.products.length > 0 && input.products.every((p) => Boolean(p.sku?.trim())));
@@ -263,6 +263,24 @@ export const ecotrackAdapter: DeliveryAdapter = {
       }
     }
     return { trackingNumber: tracking, providerReference: input.reference, labelUrl: null, raw: { create: data, validation } };
+  },
+
+  async shipShipment(ctx, shipment) {
+    // POST /api/v1/valid/order?tracking=&ask_collection= — same call as the automatic validation.
+    const c = (ctx.config ?? {}) as EcotrackConfig;
+    let data: { success?: boolean; message?: string } | null;
+    try {
+      ({ data } = await httpJson<typeof data>({
+        url: url(ctx, '/api/v1/valid/order'), method: 'POST', headers: auth(ctx),
+        query: { tracking: shipment.trackingNumber, ask_collection: c.ask_collection ? 1 : 0 },
+      }));
+    } catch (e) {
+      if (e instanceof ProviderError && (e.kind === 'validation' || e.kind === 'not_found')) {
+        throw new ProviderError('validation', validationMessage(e.body, e.message), e.status, e.body);
+      }
+      throw e;
+    }
+    if (data?.success === false) throw new ProviderError('validation', data.message ?? 'ship_refused', 200, data);
   },
 
   async cancelShipment(ctx, shipment) {

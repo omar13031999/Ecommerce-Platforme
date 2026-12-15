@@ -7,6 +7,7 @@ import { AppError, fromDbError, runAction } from '@/lib/errors';
 import { CONFIRMATION_STATUSES, DELIVERY_STATUSES } from '@/lib/domain/statuses';
 import { applyOrderFilters } from '@/lib/orders-query';
 import { recallOrder, resendOrders, submitOrders, type RecallResult, type SubmitResult } from '@/lib/services/delivery';
+import { shipParcels } from '@/lib/services/parcel-ship';
 
 const uuid = z.guid();
 const uuids = z.array(uuid).min(1).max(500);
@@ -328,6 +329,16 @@ export async function resendToDelivery(input: { orderIds: string[]; providerId: 
     const p = z.object({ orderIds: uuids.max(100), providerId: uuid }).parse(input);
     const results = await resendOrders(p.orderIds, p.providerId, s.userId);
     return { ok: results.filter((r) => r.ok).length, failed: results.filter((r) => !r.ok).length, results };
+  });
+}
+
+/** "Expédier" at the carrier for parcels left in "Prêt à expédier" (Navex without automatic validation). */
+export async function shipAtCarrier(input: { orderIds: string[] }) {
+  return runAction(async () => {
+    await requireUser('delivery.manage');
+    const p = z.object({ orderIds: uuids.max(200) }).parse(input);
+    const { results, notWaiting } = await shipParcels(p.orderIds);
+    return { ok: results.filter((r) => r.ok).length, failed: results.filter((r) => !r.ok), notWaiting };
   });
 }
 

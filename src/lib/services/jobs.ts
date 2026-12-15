@@ -5,6 +5,7 @@ import { dueSheetSources, syncSheetSource } from './sheets-sync';
 import { autoSubmitConfirmed, pollProvider } from './delivery';
 import { syncAdAccount } from './meta-sync';
 import { sendHourlyReport } from './hourly-report';
+import { autoShipDaily } from './parcel-ship';
 
 type JobResult = { job: string; ok: boolean; skipped?: string; result?: unknown; error?: string };
 
@@ -109,6 +110,17 @@ export async function runScheduledJobs(only?: string[]): Promise<JobResult[]> {
       const due = (accounts ?? []).filter((a) => !a.last_synced_at || Date.now() - Date.parse(a.last_synced_at) >= 3 * 3600_000);
       return settled(due.map((a) => a.id as string), (id) => syncAdAccount(id, 'schedule'));
     }));
+  }
+  if (want('auto_ship')) {
+    // Navex parcels left "Prêt à expédier": shipped automatically at 19:00 (per provider, once a day).
+    try {
+      const r = await timeLimit(autoShipDaily(), 60_000, 'auto_ship');
+      if (Object.keys(r).length) console.log('[cron] auto_ship', JSON.stringify(r));
+      results.push({ job: 'auto_ship', ok: true, result: r });
+    } catch (e) {
+      console.error('[cron] auto_ship failed:', (e as Error).message);
+      results.push({ job: 'auto_ship', ok: false, error: (e as Error).message });
+    }
   }
   if (want('hourly_report')) {
     // Owner e-mail at 12:00 … 19:00 and 19:30 (Algiers); a per-slot lease inside makes it once per slot.

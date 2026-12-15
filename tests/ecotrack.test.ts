@@ -166,3 +166,19 @@ describe('ECOTRACK alignment helpers', () => {
   });
 });
 
+
+describe('ECOTRACK "Expédier" of a parcel left "Prêt à expédier"', () => {
+  it('calls valid/order with the tracking, "Vers station" by default', async () => {
+    const f = vi.fn(async () => json({ success: true }));
+    vi.stubGlobal('fetch', f);
+    await ecotrackAdapter.shipShipment!(ctx({ auto_validate: false }), { trackingNumber: 'ECU123' });
+    const { url, init } = call(f);
+    expect(url.pathname).toBe('/api/v1/valid/order');
+    expect(init.method).toBe('POST');
+    expect(Object.fromEntries(url.searchParams)).toEqual({ tracking: 'ECU123', ask_collection: '0' });
+  });
+  it('a refusal is reported, not swallowed', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json({ success: false, message: 'deja expedie' })));
+    await expect(ecotrackAdapter.shipShipment!(ctx(), { trackingNumber: 'ECU123' })).rejects.toThrow('deja expedie');
+  });
+});

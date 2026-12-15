@@ -92,6 +92,11 @@ export interface DeliveryAdapter {
    * (parcel already picked up / shipped).
    */
   cancelShipment?(ctx: AdapterContext, shipment: { trackingNumber: string; providerShipmentId: string | null }): Promise<void>;
+  /**
+   * Ships ("Expédier") a parcel created without automatic validation, so the carrier processes it.
+   * Throws ProviderError('validation') when the carrier refuses (already shipped, deleted…).
+   */
+  shipShipment?(ctx: AdapterContext, shipment: { trackingNumber: string }): Promise<void>;
   /** Returns missing/invalid field codes; empty array when valid. */
   validate(input: ShipmentInput): string[];
   testConnection?(ctx: AdapterContext): Promise<void>;
