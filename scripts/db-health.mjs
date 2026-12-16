@@ -68,21 +68,7 @@ try {
       try { const { rows } = await client.query(sql); log('ROK', label, rows.length); for (const r of rows) log('ROK', label, JSON.stringify(r)); }
       catch (e) { log('ROK', label, 'ERROR', e.message); }
     };
-    await line('agents', `select id, full_name, role, is_active from public.profiles where role = 'agent' or full_name ilike '%rok%' or full_name ilike '%roq%' or full_name ilike '%رقي%'`);
-    await line('confirm events today', `select o.reference as ref, to_char(e.created_at at time zone 'Africa/Algiers','DD/MM HH24:MI') as at,
-        a.full_name as by, e.old_value as old, e.new_value as new, o.confirmation_status::text as now_status, ow.full_name as owner_now,
-        to_char(o.ordered_at at time zone 'Africa/Algiers','DD/MM HH24:MI') as ordered, to_char(o.created_at at time zone 'Africa/Algiers','DD/MM HH24:MI') as created
-      from public.order_events e join public.orders o on o.id = e.order_id
-      left join public.profiles a on a.id = e.actor_id left join public.profiles ow on ow.id = o.assigned_to
-      where e.event_type = 'status_change' and e.new_value = 'confirmed' and e.created_at >= timestamptz '2026-12-16 00:00:00+01'
-      order by e.created_at`);
-    await line('rokaya assignments today', `select o.reference as ref, oa.reason, to_char(oa.started_at at time zone 'Africa/Algiers','HH24:MI') as start,
-        to_char(oa.ended_at at time zone 'Africa/Algiers','HH24:MI') as ended, oa.status_at_end::text as end_status, oa.end_reason
-      from public.order_assignments oa join public.orders o on o.id = oa.order_id join public.profiles p on p.id = oa.agent_id
-      where (p.full_name ilike '%rok%' or p.full_name ilike '%roq%' or p.full_name ilike '%رقي%')
-        and (oa.started_at >= timestamptz '2026-12-16 00:00:00+01' or oa.ended_at >= timestamptz '2026-12-16 00:00:00+01') order by oa.started_at`);
-    await line('owned by rokaya now', `select o.confirmation_status::text as st, count(*) from public.orders o join public.profiles p on p.id = o.assigned_to
-      where (p.full_name ilike '%rok%' or p.full_name ilike '%roq%' or p.full_name ilike '%رقي%') group by 1 order by 2 desc`);
+    await line('agents', `select full_name, role, is_active, permissions from public.profiles where role = 'agent'`);
   }
   const t0 = Date.now();
   await q('catalog probe', `select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public'`);
