@@ -61,15 +61,6 @@ try {
       await client.query('insert into public._app_migrations (name) values ($1) on conflict do nothing', [marker]);
     }
   }
-  // TEMPORARY owner-requested check (read only, prints until 2026-12-17): orders confirmed today by
-  // confirmer "rokaya" vs who the order belongs to now (orders list filter = assigned_to). No phone numbers.
-  if (Date.now() < Date.parse('2026-12-17T00:00:00Z')) {
-    const line = async (label, sql) => {
-      try { const { rows } = await client.query(sql); log('ROK', label, rows.length); for (const r of rows) log('ROK', label, JSON.stringify(r)); }
-      catch (e) { log('ROK', label, 'ERROR', e.message); }
-    };
-    await line('agents', `select full_name, role, is_active, permissions from public.profiles where role = 'agent'`);
-  }
   const t0 = Date.now();
   await q('catalog probe', `select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public'`);
   log('catalog probe ms', Date.now() - t0);
