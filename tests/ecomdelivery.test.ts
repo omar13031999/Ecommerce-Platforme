@@ -34,6 +34,23 @@ describe('E-com Delivery adapter (API v2 documentation)', () => {
     }]);
   });
 
+  it('stock account: sends the linked E-com article reference (ref_article)', async () => {
+    let body: unknown;
+    vi.stubGlobal('fetch', vi.fn(async (u: URL, init?: RequestInit) => {
+      const url = String(u);
+      if (url.includes('/communes')) return json([{ id: 1, id_wilaya: 16, commune: 'Bab Ezzouar', livrable: true }]);
+      body = JSON.parse(String(init!.body));
+      return json({ resultats: [{ index: 0, ok: true, tracking: 'ECPED1', id_colis: 1, erreur: null }] }, 201);
+    }));
+    await ecomDeliveryAdapter.createShipment!(ctx, { ...input, products: [{ name: 'Pedal D\'exercice', quantity: 1, unitPrice: 8600, externalId: 'Ped01' }] });
+    expect((body as Record<string, unknown>[])[0]).toMatchObject({ ref_article: 'Ped01', quantite: 1 });
+    // no link -> no ref_article; E-com's refusal says what to do
+    vi.stubGlobal('fetch', vi.fn(async (u: URL) => (String(u).includes('/communes')
+      ? json([{ id: 1, id_wilaya: 16, commune: 'Bab Ezzouar', livrable: true }])
+      : json({ resultats: [{ index: 0, ok: false, tracking: null, code: 'validation', erreur: 'ref_article requis (fournisseur stock)' }] }, 201))));
+    await expect(ecomDeliveryAdapter.createShipment!(ctx, input)).rejects.toMatchObject({ kind: 'validation', message: expect.stringContaining('Produits → Lier') });
+  });
+
   it('reports a refused line (HTTP 201 with ok:false) as a validation error, nothing retried', async () => {
     vi.stubGlobal('fetch', vi.fn(async (u: URL) => (String(u).includes('/communes')
       ? json([{ id: 2, id_wilaya: 16, commune: 'Bab Ezzouar', livrable: true }])

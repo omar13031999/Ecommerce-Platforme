@@ -164,6 +164,10 @@ export const ecomDeliveryAdapter: DeliveryAdapter = {
       id_externe: cut(input.reference, 20),
       confirmee: cfg(ctx).confirmee === false ? 0 : 1,
     };
+    // Stock accounts ("fournisseur stock") need the article reference of the E-com warehouse: the product
+    // link chosen in the platform (Produits → Lier, e.g. Pedal → "Ped01"). One reference per parcel.
+    const refs = [...new Set(input.products.map((p) => p.externalId?.trim()).filter(Boolean))] as string[];
+    if (refs.length === 1 && input.products.every((p) => p.externalId?.trim())) colis.ref_article = cut(refs[0], 50);
     if (input.phone2 && digits(input.phone2)) colis.mobile_2 = cut(digits(input.phone2), 25);
     if (input.address?.trim()) colis.adresse = cut(input.address, 100);
     if (input.notes?.trim()) colis.note_fournisseur = cut(input.notes, 255);
@@ -182,7 +186,8 @@ export const ecomDeliveryAdapter: DeliveryAdapter = {
     if (!line) throw new ProviderError('ambiguous', 'no_result_line', 201, res);
     if (!line.ok) {
       const extra = line.code === 'total_insuffisant' && line.details ? ` ${JSON.stringify(line.details)}` : '';
-      throw new ProviderError('validation', `${line.code ? `${line.code}: ` : ''}${line.erreur ?? 'refused'}${extra}`.slice(0, 500), 201, res);
+      const hint = /ref_article/i.test(`${line.code ?? ''} ${line.erreur ?? ''}`) ? ' — lier le produit à sa référence E-com (Produits → Lier)' : '';
+      throw new ProviderError('validation', `${line.code ? `${line.code}: ` : ''}${line.erreur ?? 'refused'}${extra}${hint}`.slice(0, 500), 201, res);
     }
     if (!line.tracking) throw new ProviderError('ambiguous', 'tracking_not_found_in_response', 201, res);
     return { trackingNumber: line.tracking, providerShipmentId: line.id_colis != null ? String(line.id_colis) : null, providerReference: input.reference, labelUrl: null, raw: res };

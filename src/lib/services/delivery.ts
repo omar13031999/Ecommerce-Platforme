@@ -156,7 +156,7 @@ export async function submitOrder(orderId: string, providerId: string, actorId: 
   await db.from('delivery_shipments').update({ attempt_count: 1, request_payload: input as unknown as object }).eq('id', sh.id);
   try {
     if (provider.code === 'ecotrack') await alignWithEcotrack(provider.id, input);
-    if (provider.code === 'maystro') await attachProviderProductLinks(provider.id, input);
+    if (provider.code === 'maystro' || provider.code === 'ecomdelivery') await attachProviderProductLinks(provider.id, input);
     const res = await adapter.createShipment(ctx, input);
     const { error } = await db.rpc('complete_shipment_submission', {
       p_shipment_id: sh.id, p_tracking: res.trackingNumber, p_provider_shipment_id: res.providerShipmentId ?? null,
@@ -201,7 +201,7 @@ async function alignWithEcotrack(providerId: string, input: ShipmentInput) {
   input.commune = hit.name;
 }
 
-/** Provider-side product ids chosen in "Lier les produits" (Maystro orders need them). */
+/** Provider-side product ids chosen in "Lier les produits" (Maystro orders need them; E-com stock accounts need the article reference). */
 async function attachProviderProductLinks(providerId: string, input: ShipmentInput) {
   const ids = input.products.map((p) => p.productId).filter(Boolean) as string[];
   if (!ids.length) return;
