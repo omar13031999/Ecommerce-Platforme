@@ -61,6 +61,24 @@ try {
       await client.query('insert into public._app_migrations (name) values ($1) on conflict do nothing', [marker]);
     }
   }
+  // TEMPORARY owner-requested check (read only, prints until 2026-12-19): E-com Delivery link state.
+  if (Date.now() < Date.parse('2026-12-19T00:00:00Z')) {
+    const line = async (label, sql) => {
+      try { const { rows } = await client.query(sql); log('ECOM', label, rows.length); for (const r of rows) log('ECOM', label, JSON.stringify(r)); }
+      catch (e) { log('ECOM', label, 'ERROR', e.message); }
+    };
+    await line('providers', `select id, name, code, is_active, base_url, credentials_configured as creds, config,
+        to_char(last_test_at at time zone 'Africa/Algiers','DD/MM HH24:MI') as last_test, last_test_ok,
+        to_char(last_polled_at at time zone 'Africa/Algiers','DD/MM HH24:MI') as last_polled, polling_enabled, polling_interval_minutes as every, webhook_enabled
+      from public.delivery_providers order by name`);
+    await line('ecom shipments by status', `select s.status, count(*), to_char(max(s.created_at) at time zone 'Africa/Algiers','DD/MM HH24:MI') as last
+      from public.delivery_shipments s join public.delivery_providers p on p.id = s.provider_id where p.code = 'ecomdelivery' group by 1`);
+    await line('ecom last shipments', `select o.reference as ref, s.status, coalesce(s.tracking_number,'-') as trk, coalesce(s.provider_status,'-') as cs,
+        to_char(s.created_at at time zone 'Africa/Algiers','DD/MM HH24:MI') as at, coalesce(to_char(s.last_synced_at at time zone 'Africa/Algiers','DD/MM HH24:MI'),'-') as sync,
+        s.sync_error_count as serrs, left(coalesce(s.error_code,'')||' '||coalesce(s.error_message,''),180) as err, left(coalesce(s.last_sync_error,''),140) as serr
+      from public.delivery_shipments s join public.delivery_providers p on p.id = s.provider_id join public.orders o on o.id = s.order_id
+      where p.code = 'ecomdelivery' order by s.created_at desc limit 15`);
+  }
   const t0 = Date.now();
   await q('catalog probe', `select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public'`);
   log('catalog probe ms', Date.now() - t0);
