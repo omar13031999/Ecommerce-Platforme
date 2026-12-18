@@ -61,16 +61,6 @@ try {
       await client.query('insert into public._app_migrations (name) values ($1) on conflict do nothing', [marker]);
     }
   }
-  // TEMPORARY owner-requested check (read only, prints until 2026-12-19): order numbers (external_id)
-  // the platform holds from the Google sheet, to compare with the sheet. Order numbers only.
-  if (Date.now() < Date.parse('2026-12-19T00:00:00Z')) {
-    try {
-      const { rows } = await client.query(`select distinct external_id from public.orders where external_id is not null order by 1`);
-      const ids = rows.map((r) => r.external_id);
-      log('EXTIDS count', ids.length);
-      for (let i = 0; i < ids.length; i += 80) log('EXTIDS', ids.slice(i, i + 80).join(','));
-    } catch (e) { log('EXTIDS ERROR', e.message); }
-  }
   const t0 = Date.now();
   await q('catalog probe', `select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public'`);
   log('catalog probe ms', Date.now() - t0);
