@@ -61,23 +61,6 @@ try {
       await client.query('insert into public._app_migrations (name) values ($1) on conflict do nothing', [marker]);
     }
   }
-  // TEMPORARY owner-requested check (read only, prints until 2026-12-19): confirmed Pedal orders for E-com.
-  if (Date.now() < Date.parse('2026-12-19T00:00:00Z')) {
-    const line = async (label, sql) => {
-      try { const { rows } = await client.query(sql); log('PED', label, rows.length); for (const r of rows) log('PED', label, JSON.stringify(r)); }
-      catch (e) { log('PED', label, 'ERROR', e.message); }
-    };
-    await line('delivery setting', `select value from public.app_settings where key = 'delivery'`);
-    await line('pedal products', `select id, name, sku from public.products where name ilike '%pedal%' or name ilike '%بيدال%' or sku ilike '%ped%'`);
-    await line('links', `select pl.product_id, pr.name, p.name as provider, pl.external_id from public.product_provider_links pl join public.products pr on pr.id = pl.product_id join public.delivery_providers p on p.id = pl.provider_id where pr.name ilike '%pedal%' or pr.name ilike '%بيدال%'`);
-    await line('confirmed pedal orders', `select o.reference as ref, o.delivery_status::text as ds, coalesce(dp.name,'-') as provider, coalesce(o.tracking_number,'-') as trk,
-        to_char(o.confirmed_at at time zone 'Africa/Algiers','DD/MM HH24:MI') as confirmed, o.wilaya_code as w, o.commune, o.delivery_type::text as dt,
-        (select string_agg(oi.product_name || ' x' || oi.quantity, ' + ') from public.order_items oi where oi.order_id = o.id) as items
-      from public.orders o left join public.delivery_providers dp on dp.id = o.delivery_provider_id
-      where o.confirmation_status = 'confirmed' and (o.delivery_status in ('not_submitted','submission_failed','submitted') or o.confirmed_at >= now() - interval '3 days')
-        and exists (select 1 from public.order_items oi where oi.order_id = o.id and (oi.product_name ilike '%pedal%' or oi.product_name ilike '%بيدال%'))
-      order by o.confirmed_at`);
-  }
   const t0 = Date.now();
   await q('catalog probe', `select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public'`);
   log('catalog probe ms', Date.now() - t0);
