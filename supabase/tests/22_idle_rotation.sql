@@ -7,7 +7,7 @@ create temp table ids as select
   tests.create_user('ia@t', 'agent', true, 50) as a,
   tests.create_user('ib@t', 'agent', true, 50) as b,
   tests.create_user('ic@t', 'agent', true, 50) as c;
-update public.app_settings set value = value || '{"auto_assign_enabled": false, "max_redistributions": 3}' where key = 'assignment';
+update public.app_settings set value = value || '{"auto_assign_enabled": false, "max_redistributions": 3, "shared_pool_enabled": false}' where key = 'assignment';
 
 create temp table t as select tests.new_order('Idle', '0555111222') as o1, tests.new_order('Fresh', '0555111333') as o2, tests.new_order('Late', '0555111444') as o3;
 do $$ declare r record; begin

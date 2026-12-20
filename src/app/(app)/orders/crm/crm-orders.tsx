@@ -3,7 +3,8 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Session } from '@/lib/auth/session';
 import { cookies } from 'next/headers';
-import { applyOrderFilters, CRM_SORT_COOKIE, CRM_SORTS, crmSortKey, ORDER_VIEWS, viewRule, type OrderSearchParams, type OrderView } from '@/lib/orders-query';
+import { applyOrderFilters, CRM_SORT_COOKIE, CRM_SORTS, crmSortKey, ORDER_VIEWS, type OrderSearchParams, type OrderView } from '@/lib/orders-query';
+import { tabCounts, type StatusCount } from '@/lib/tab-counts';
 import { loadCommunes } from '@/lib/communes-query';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { fromDbError } from '@/lib/errors';
@@ -18,7 +19,7 @@ import { normalizePhone, type PhoneHistory } from './crm-status';
 
 const CRM_SELECT =
   'id, reference, version, customer_name, phone, phone2, address, wilaya_code, commune, delivery_type, delivery_fee, discount, total_amount, ' +
-  'confirmation_status, my_confirmation_status, delivery_status, delivery_provider_id, tracking_number, postponed_until, ordered_at, needs_review, possible_duplicate_of, customer_blocked, assigned_to, ' +
+  'confirmation_status, delivery_status, delivery_provider_id, tracking_number, postponed_until, ordered_at, needs_review, possible_duplicate_of, customer_blocked, assigned_to, ' +
   'order_items(id, product_id, product_name, quantity, unit_price, created_at)';
 
 /**
@@ -105,9 +106,12 @@ export async function CrmOrders({ session, supabase, sp, preview }: { session: S
   const size = [25, 50, 100].includes(Number(sp.size)) ? Number(sp.size) : 25;
   const [{ data: ws }, { data: shared }] = await Promise.all([supabase.rpc('workload_statuses'), supabase.rpc('shared_pool_on')]);
   const sharedPool = shared === true;
-  // Shared pool: every confirmer filters, sorts and sees HER own status of each order (0038).
-  const STATUS = 'my_confirmation_status' as const;
-  const { query } = applyOrderFilters(supabase.from('orders').select(CRM_SELECT, { count: 'exact' }), sp, (ws ?? ['new']) as string[], STATUS);
+  // Shared pool: every confirmer filters, sorts and sees HER own status of each order (0038). The computed
+  // column costs a function call per row, so it is used only where it can differ from the real status:
+  // shared pool on and a user who does not see every order (managers see the real status anyway).
+  const STATUS: 'confirmation_status' | 'my_confirmation_status' = sharedPool && !session.can('orders.view_all') ? 'my_confirmation_status' : 'confirmation_status';
+  const select = STATUS === 'my_confirmation_status' ? `${CRM_SELECT}, my_confirmation_status` : CRM_SELECT;
+  const { query } = applyOrderFilters(supabase.from('orders').select(select, { count: 'exact' }), sp, (ws ?? ['new']) as string[], STATUS);
   const sortKey = crmSortKey(sp, (await cookies()).get(CRM_SORT_COOKIE)?.value);
   const { sort: sortCol, dir } = CRM_SORTS[sortKey];
   const col = sortCol === 'confirmation_status' ? STATUS : sortCol;
@@ -129,14 +133,9 @@ export async function CrmOrders({ session, supabase, sp, preview }: { session: S
     return hideOrderDate ? { ...row, ordered_at: null } : row;
   });
 
-  const counts = await Promise.all((['process', 'confirmed', 'tracking', 'closed'] as const).map(async (v) => {
-    const rule = viewRule(v);
-    let cq = supabase.from('orders').select('id', { count: 'exact', head: true });
-    if (rule.status) cq = cq.in(STATUS, rule.status);
-    if (rule.delivery) cq = cq.in('delivery_status', rule.delivery);
-    if (rule.notDelivery) cq = cq.not('delivery_status', 'in', `(${rule.notDelivery.join(',')})`);
-    return (await cq).count ?? 0;
-  }));
+  // The 4 tab counts in one call (status this user sees × delivery status), summed per tab here.
+  const { data: statusCounts } = await supabase.rpc('my_order_status_counts');
+  const counts = tabCounts((statusCounts ?? []) as StatusCount[]);
   const view = ORDER_VIEWS.includes(sp.view as OrderView) ? (sp.view as OrderView) : sp.status || sp.delivery || sp.q?.trim() ? 'all' : 'process';
   const keep = preview ? 'crm=1&' : '';
   const tabs = [

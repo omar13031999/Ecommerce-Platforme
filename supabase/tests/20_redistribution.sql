@@ -14,7 +14,7 @@ grant select on ids to authenticated;
 -- Pre-load B and C so the test order deterministically goes to A first
 do $$ declare r record; v uuid; begin
   select * into r from ids;
-  update public.app_settings set value = value || '{"auto_assign_enabled": false}' where key = 'assignment';
+  update public.app_settings set value = value || '{"auto_assign_enabled": false, "shared_pool_enabled": false}' where key = 'assignment';
   v := tests.new_order(); perform public._assign_to(v, r.b, 'manual', null);
   v := tests.new_order(); perform public._assign_to(v, r.c, 'manual', null);
   v := tests.new_order(); perform public._assign_to(v, r.c, 'manual', null);
