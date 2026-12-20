@@ -61,29 +61,6 @@ try {
       await client.query('insert into public._app_migrations (name) values ($1) on conflict do nothing', [marker]);
     }
   }
-  // TEMPORARY read-only outage report (owner request 2026-12-20: "the platform often cuts out"). Remove after reading.
-  await q('outage: failed/partial jobs per hour (7 d, Algiers)', `select to_char(date_trunc('hour', started_at at time zone 'Africa/Algiers'),'MM-DD HH24') as h, kind, status, count(*) as n,
-      left(max(error),140) as err from public.sync_runs where started_at > now()-interval '7 days' and status in ('failed','partial')
-      group by 1,2,3 order by 1 desc limit 60`);
-  await q('outage: slow jobs (>60 s, 7 d)', `select to_char(started_at at time zone 'Africa/Algiers','MM-DD HH24:MI') as at, kind, status,
-      round(extract(epoch from finished_at-started_at)) as secs from public.sync_runs
-      where started_at > now()-interval '7 days' and finished_at-started_at > interval '60 seconds' order by started_at desc limit 40`);
-  await q('outage: stuck jobs (running, never finished, 7 d)', `select to_char(started_at at time zone 'Africa/Algiers','MM-DD HH24:MI') as at, kind
-      from public.sync_runs where status='running' and started_at > now()-interval '7 days' and started_at < now()-interval '10 minutes' order by started_at desc limit 40`);
-  await q('outage: pg_cron failures (7 d, Algiers)', `select to_char(start_time at time zone 'Africa/Algiers','MM-DD HH24:MI') as at, status, left(return_message,120) as msg
-      from cron.job_run_details where start_time > now()-interval '7 days' and status <> 'succeeded' order by start_time desc limit 40`);
-  await q('outage: cron gaps > 12 min (3 d)', `select to_char(prev at time zone 'Africa/Algiers','MM-DD HH24:MI') as from_t, to_char(start_time at time zone 'Africa/Algiers','MM-DD HH24:MI') as to_t,
-      round(extract(epoch from start_time-prev)/60) as minutes from (select start_time, lag(start_time) over (order by start_time) as prev
-      from cron.job_run_details where start_time > now()-interval '3 days') x where start_time-prev > interval '12 minutes' order by start_time desc limit 30`);
-  await q('outage: pg_net http errors (cron -> /api/cron)', `select status_code, timed_out, left(error_msg,100) as err, count(*) from net._http_response group by 1,2,3 order by 4 desc limit 10`);
-  await q('outage: database counters', `select xact_commit, xact_rollback, deadlocks, conflicts, temp_files, pg_size_pretty(temp_bytes) as temp, stats_reset
-      from pg_stat_database where datname=current_database()`);
-  await q('outage: slowest queries (mean ms)', `select calls, round(mean_exec_time) as mean_ms, round(max_exec_time) as max_ms, round(total_exec_time/1000) as total_s, left(regexp_replace(query,'\\s+',' ','g'),150) as q
-      from extensions.pg_stat_statements where calls > 5 order by mean_exec_time desc limit 15`);
-  await q('outage: most total time', `select calls, round(mean_exec_time) as mean_ms, round(total_exec_time/1000) as total_s, left(regexp_replace(query,'\\s+',' ','g'),150) as q
-      from extensions.pg_stat_statements order by total_exec_time desc limit 15`);
-  await q('outage: confirmer activity per hour today', `select to_char(date_trunc('hour', created_at at time zone 'Africa/Algiers'),'HH24') as h, count(*) as status_changes
-      from public.order_events where event_type='status_change' and created_at > now()-interval '14 hours' group by 1 order by 1`);
   const t0 = Date.now();
   await q('catalog probe', `select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public'`);
   log('catalog probe ms', Date.now() - t0);
