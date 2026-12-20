@@ -2,6 +2,7 @@
 \echo '--- RLS: financial privacy & role boundaries'
 begin;
 select tests.login(null);
+update public.app_settings set value = value || '{"shared_pool_enabled": false}' where key = 'assignment';  -- normal mode (prod has the shared pool on since 0039)
 create temp table ids as select
   tests.create_user('owner@t', 'admin') as admin,
   tests.create_user('mgr@t', 'manager') as mgr,

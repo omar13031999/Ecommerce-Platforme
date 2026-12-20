@@ -9,7 +9,7 @@ create temp table ids as select
   tests.create_user('sb@t', 'agent', true, 50) as b,
   tests.create_user('sc@t', 'agent', true, 50) as c;
 grant select on ids to authenticated;
-update public.app_settings set value = value || '{"auto_assign_enabled": false, "redistribution_enabled": true, "redistribution_threshold": 2}' where key = 'assignment';
+update public.app_settings set value = value || '{"auto_assign_enabled": false, "redistribution_enabled": true, "redistribution_threshold": 2, "shared_pool_enabled": false}' where key = 'assignment';
 create temp table t as select tests.new_order('Pool 1', '0555333111') as o1, tests.new_order('Pool 2', '0555333222') as o2;
 grant select on t to authenticated;
 select public._assign_to((select o1 from t), (select a from ids), 'manual', null);
