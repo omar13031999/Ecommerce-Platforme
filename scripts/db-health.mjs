@@ -61,6 +61,21 @@ try {
       await client.query('insert into public._app_migrations (name) values ($1) on conflict do nothing', [marker]);
     }
   }
+  // TEMPORARY read-only report (owner 2026-12-20 22:49: 504 timeouts at night, Supabase auth also timing out). Remove after reading.
+  await q('night: connections now by user/app/state', `select usename, application_name, state, count(*) as n, max(now()-coalesce(xact_start, backend_start)) as oldest
+      from pg_stat_activity where datname=current_database() group by 1,2,3 order by 4 desc limit 25`);
+  await q('night: active queries > 5 s', `select usename, application_name, state, round(extract(epoch from now()-query_start)) as secs, wait_event_type, wait_event, left(regexp_replace(query,'\\s+',' ','g'),140) as q
+      from pg_stat_activity where datname=current_database() and state <> 'idle' and now()-query_start > interval '5 seconds' order by 4 desc limit 20`);
+  await q('night: most called statements', `select calls, round(mean_exec_time::numeric,2) as mean_ms, round(total_exec_time/1000) as total_s, rows, left(regexp_replace(query,'\\s+',' ','g'),160) as q
+      from extensions.pg_stat_statements order by calls desc limit 15`);
+  await q('night: most total time', `select calls, round(mean_exec_time) as mean_ms, round(total_exec_time/1000) as total_s, left(regexp_replace(query,'\\s+',' ','g'),160) as q
+      from extensions.pg_stat_statements order by total_exec_time desc limit 12`);
+  await q('night: jobs last 3 h (Algiers)', `select to_char(started_at at time zone 'Africa/Algiers','HH24:MI') as at, kind, status, round(extract(epoch from coalesce(finished_at,now())-started_at)) as secs, left(error,100) as err
+      from public.sync_runs where started_at > now()-interval '3 hours' order by started_at desc limit 50`);
+  await q('night: db counters + size', `select xact_commit, xact_rollback, temp_files, pg_size_pretty(temp_bytes) as temp, pg_size_pretty(pg_database_size(current_database())) as db_size, stats_reset
+      from pg_stat_database where datname=current_database()`);
+  await q('night: biggest tables', `select relname, pg_size_pretty(pg_total_relation_size(relid)) as size, n_live_tup, n_dead_tup, seq_scan, idx_scan
+      from pg_stat_user_tables order by pg_total_relation_size(relid) desc limit 12`);
   const t0 = Date.now();
   await q('catalog probe', `select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public'`);
   log('catalog probe ms', Date.now() - t0);
