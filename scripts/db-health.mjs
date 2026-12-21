@@ -76,6 +76,15 @@ try {
       from pg_stat_database where datname=current_database()`);
   await q('night: biggest tables', `select relname, pg_size_pretty(pg_total_relation_size(relid)) as size, n_live_tup, n_dead_tup, seq_scan, idx_scan
       from pg_stat_user_tables order by pg_total_relation_size(relid) desc limit 12`);
+  // TEMPORARY read-only (owner 2026-12-21: compare the Google Sheet with the platform). Remove after reading.
+  await q('sheets: sources', `select id, name, spreadsheet_id, worksheet_title, header_row, options->>'ai_extract' as ai, column_mapping->>'external_id' as id_col, last_sync_status, last_synced_at
+      from public.sheet_sources order by created_at`);
+  await q('sheets: platform orders per source', `select source_id, count(*) as orders, count(*) filter (where needs_review) as review,
+      count(*) filter (where ordered_at > now()-interval '2 days') as last_2d, min(created_at) as first, max(created_at) as last
+      from public.orders where source='google_sheets' group by 1`);
+  await q('sheets: platform orders last 3 days (ref, external_id, row)', `select source_id, reference, external_id, customer_name, phone, confirmation_status, to_char(created_at at time zone 'Africa/Algiers','MM-DD HH24:MI') as created
+      from public.orders where source='google_sheets' and created_at > now()-interval '3 days' order by created_at desc limit 200`);
+  await q('sheets: deleted orders (events)', `select count(*) from public.order_events where event_type::text ilike '%delet%' and created_at > now()-interval '30 days'`);
   const t0 = Date.now();
   await q('catalog probe', `select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public'`);
   log('catalog probe ms', Date.now() - t0);
