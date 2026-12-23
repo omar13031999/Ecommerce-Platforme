@@ -628,7 +628,19 @@
     "kind_returns": "Retours",
     "kind_software": "Logiciels",
     "kind_other": "Autre",
-    "download": "Télécharger"
+    "download": "Télécharger",
+    "currency": "Devise",
+    "currencyDzd": "Dinar algérien (DA)",
+    "currencyUsd": "Dollar US ($)",
+    "amountUsd": "Montant en dollars ($)",
+    "fxRate": "Taux de change (DA pour 1 $)",
+    "amountDzdComputed": "Montant en DA (calculé)",
+    "amountPaidDzd": "Montant payé (DA)",
+    "amountUsdCol": "Montant en $",
+    "fxRateCol": "Taux de change",
+    "withdrawalsPeriod": "Retraits personnels",
+    "withdrawalsHint": "Argent sorti de l'activité — non déduit du bénéfice",
+    "kind_withdrawal": "Retrait personnel"
   },
   "ads": {
     "title": "Publicité",

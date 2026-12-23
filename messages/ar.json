@@ -628,7 +628,19 @@
     "kind_returns": "مرتجعات",
     "kind_software": "برامج",
     "kind_other": "أخرى",
-    "download": "تحميل"
+    "download": "تحميل",
+    "currency": "العملة",
+    "currencyDzd": "دينار جزائري (د.ج)",
+    "currencyUsd": "دولار أمريكي ($)",
+    "amountUsd": "المبلغ بالدولار ($)",
+    "fxRate": "سعر الصرف (د.ج لكل 1$)",
+    "amountDzdComputed": "المبلغ بالدينار (محسوب)",
+    "amountPaidDzd": "المبلغ المدفوع (د.ج)",
+    "amountUsdCol": "المبلغ بالدولار",
+    "fxRateCol": "سعر الصرف",
+    "withdrawalsPeriod": "السحوبات الشخصية",
+    "withdrawalsHint": "مال أُخرج من المشروع — لا يُطرح من الربح",
+    "kind_withdrawal": "سحب شخصي"
   },
   "ads": {
     "title": "الإعلانات",

@@ -99,17 +99,18 @@ export async function GET(req: Request, { params }: { params: Promise<{ report: 
     ];
     rows = (data ?? []).map((r) => ({ ...r, bucket: t(`finance.bucket_${r.bucket}` as 'finance.bucket_realized'), estimated: r.delivery_cost_estimated ? t('common.yes') : t('common.no'), gross_profit: r.profit_incomplete ? null : r.gross_profit }));
   } else if (report === 'expenses') {
-    const { data } = await supabase.from('expenses').select('expense_date, title, amount, amount_paid, payment_status, payment_method, payee, reference, description, expense_categories(name, kind, profit_treatment)')
+    const { data } = await supabase.from('expenses').select('expense_date, title, amount, amount_usd, fx_rate, amount_paid, payment_status, payment_method, payee, reference, description, expense_categories(name, kind, profit_treatment)')
       .gte('expense_date', range.from).lte('expense_date', range.to).order('expense_date').limit(50000);
     columns = [
       { key: 'expense_date', header: t('common.date') }, { key: 'title', header: t('expenses.titleField'), width: 28 }, { key: 'category', header: t('common.category'), width: 22 },
-      { key: 'amount', header: t('expenses.amountDzd'), numFmt: MONEY }, { key: 'amount_paid', header: t('expenses.amountPaid'), numFmt: MONEY },
+      { key: 'amount', header: t('expenses.amountDzd'), numFmt: MONEY }, { key: 'amount_usd', header: t('expenses.amountUsdCol'), numFmt: MONEY },
+      { key: 'fx_rate', header: t('expenses.fxRateCol') }, { key: 'amount_paid', header: t('expenses.amountPaid'), numFmt: MONEY },
       { key: 'status', header: t('expenses.paymentStatus') }, { key: 'treatment', header: t('expenses.treatment') }, { key: 'payment_method', header: t('expenses.paymentMethod') },
       { key: 'payee', header: t('expenses.payee') }, { key: 'reference', header: t('expenses.reference') }, { key: 'description', header: t('common.description'), width: 30 },
     ];
     rows = (data ?? []).map((e) => {
       const c = e.expense_categories as unknown as { name: string; profit_treatment: 'deduct' } | null;
-      return { ...e, amount: Number(e.amount), amount_paid: Number(e.amount_paid), category: c?.name, treatment: c ? t(`expenses.${c.profit_treatment}`) : '', status: t(`expenses.${e.payment_status as 'paid'}`) };
+      return { ...e, amount: Number(e.amount), amount_usd: e.amount_usd == null ? null : Number(e.amount_usd), fx_rate: e.fx_rate == null ? null : Number(e.fx_rate), amount_paid: Number(e.amount_paid), category: c?.name, treatment: c ? t(`expenses.${c.profit_treatment}`) : '', status: t(`expenses.${e.payment_status as 'paid'}`) };
     });
   } else if (report === 'settlements') {
     const { data } = await supabase.from('cod_settlements').select('expected_amount, collected_amount, provider_fees, transferred_amount, transfer_date, payment_reference, batch_reference, status, orders(reference, tracking_number, delivered_at)').limit(50000);

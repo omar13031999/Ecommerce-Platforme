@@ -12,11 +12,44 @@ import { useAction } from '@/components/app/use-action';
 import { deleteCategory, deleteExpense, generateRecurringNow, saveCategory, saveExpense, saveRecurring, toggleRecurring } from '@/lib/actions/expenses';
 import { formatDZD, formatDate, type AppLocale } from '@/lib/format';
 import { todayInAlgiers } from '@/lib/dates';
+import { formatUSD } from './usd';
 
 export type Category = { id: string; name: string; name_ar: string | null; kind: string; profit_treatment: 'deduct' | 'informational'; is_archived: boolean };
-const KINDS = ['overhead', 'advertising', 'salary', 'confirmation', 'packaging', 'storage', 'delivery', 'product_purchase', 'returns', 'software', 'other'];
+const KINDS = ['overhead', 'advertising', 'salary', 'confirmation', 'packaging', 'storage', 'delivery', 'product_purchase', 'returns', 'software', 'other', 'withdrawal'];
+/** Pre-filled exchange rate for a new USD expense (DZD for 1 USD); the user types the rate actually paid. */
+const DEFAULT_FX = 250;
 type Opt = { id: string; name?: string; full_name?: string };
-type Expense = { id?: string; title: string; category_id: string; amount: number; amount_paid: number; expense_date: string; description: string; payment_method: string; payee: string; reference: string; payment_status: string; order_reference: string; product_id: string; employee_id: string };
+type Expense = { id?: string; title: string; category_id: string; amount: number; amount_usd: number | null; fx_rate: number | null; amount_paid: number; expense_date: string; description: string; payment_method: string; payee: string; reference: string; payment_status: string; order_reference: string; product_id: string; employee_id: string };
+
+/** Amount in DZD, or in USD × exchange rate: the DZD amount is then computed (shown here, recomputed on the server). */
+function AmountFields({ initial }: { initial?: { amount?: number; amount_usd?: number | null; fx_rate?: number | null } }) {
+  const t = useTranslations('expenses');
+  const locale = useLocale() as AppLocale;
+  const [currency, setCurrency] = useState<'DZD' | 'USD'>(initial?.amount_usd != null ? 'USD' : 'DZD');
+  const [usd, setUsd] = useState(initial?.amount_usd?.toString() ?? '');
+  const [rate, setRate] = useState((initial?.fx_rate ?? DEFAULT_FX).toString());
+  const dzd = Number(usd) * Number(rate);
+  return (
+    <>
+      <div className="grid gap-1.5"><Label>{t('currency')}</Label>
+        <Select name="currency" value={currency} onChange={(e) => setCurrency(e.target.value as 'DZD' | 'USD')}>
+          <option value="DZD">{t('currencyDzd')}</option><option value="USD">{t('currencyUsd')}</option>
+        </Select>
+      </div>
+      {currency === 'DZD' ? (
+        <div className="grid gap-1.5"><Label>{t('amountDzd')}</Label><Input type="number" min={0} step="0.01" name="amount" required defaultValue={initial?.amount} /></div>
+      ) : (
+        <>
+          <div className="grid gap-1.5"><Label>{t('amountUsd')}</Label><Input type="number" min={0} step="0.01" name="amount_usd" required value={usd} onChange={(e) => setUsd(e.target.value)} /></div>
+          <div className="grid gap-1.5"><Label>{t('fxRate')}</Label><Input type="number" min={0.0001} step="0.01" name="fx_rate" required value={rate} onChange={(e) => setRate(e.target.value)} /></div>
+          <div className="grid gap-1.5"><Label>{t('amountDzdComputed')}</Label>
+            <div className="flex h-9 items-center rounded-md border bg-muted px-2 text-sm tabular">{usd !== '' && Number.isFinite(dzd) ? formatDZD(dzd, locale) : '—'}</div>
+          </div>
+        </>
+      )}
+    </>
+  );
+}
 
 export function ExpenseDialog({ expense, categories, products, staff }: { expense?: Expense; categories: Category[]; products: Opt[]; staff: Opt[] }) {
   const t = useTranslations();
@@ -43,11 +76,11 @@ export function ExpenseDialog({ expense, categories, products, staff }: { expens
             <Select name="category_id" required defaultValue={expense?.category_id}>{categories.map((c) => <option key={c.id} value={c.id}>{locale === 'ar' && c.name_ar ? c.name_ar : c.name}</option>)}</Select>
           </div>
           <div className="grid gap-1.5"><Label>{t('common.date')}</Label><Input type="date" name="expense_date" required defaultValue={expense?.expense_date ?? todayInAlgiers()} /></div>
-          <div className="grid gap-1.5"><Label>{t('expenses.amountDzd')}</Label><Input type="number" min={0} step="0.01" name="amount" required defaultValue={expense?.amount} /></div>
+          <AmountFields initial={expense} />
           <div className="grid gap-1.5"><Label>{t('expenses.paymentStatus')}</Label>
             <Select name="payment_status" value={status} onChange={(e) => setStatus(e.target.value)}>{(['paid', 'unpaid', 'partial'] as const).map((s) => <option key={s} value={s}>{t(`expenses.${s}`)}</option>)}</Select>
           </div>
-          {status === 'partial' ? <div className="grid gap-1.5"><Label>{t('expenses.amountPaid')}</Label><Input type="number" min={0} name="amount_paid" defaultValue={expense?.amount_paid} /></div> : null}
+          {status === 'partial' ? <div className="grid gap-1.5"><Label>{t('expenses.amountPaidDzd')}</Label><Input type="number" min={0} name="amount_paid" defaultValue={expense?.amount_paid} /></div> : null}
           <div className="grid gap-1.5"><Label>{t('expenses.paymentMethod')}</Label><Input name="payment_method" defaultValue={expense?.payment_method} /></div>
           <div className="grid gap-1.5"><Label>{t('expenses.payee')}</Label><Input name="payee" defaultValue={expense?.payee} /></div>
           <div className="grid gap-1.5"><Label>{t('expenses.reference')}</Label><Input name="reference" defaultValue={expense?.reference} /></div>
@@ -83,7 +116,7 @@ export function CategoryManager({ categories }: { categories: Category[] }) {
           <Input placeholder={t('common.name')} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
           <Input placeholder="الاسم بالعربية" dir="rtl" value={f.name_ar} onChange={(e) => setF({ ...f, name_ar: e.target.value })} />
           <Select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })} aria-label={t('expenses.kind')}>{KINDS.map((k) => <option key={k} value={k}>{t(`expenses.kind_${k}`)}</option>)}</Select>
-          <Select value={f.profit_treatment} onChange={(e) => setF({ ...f, profit_treatment: e.target.value as 'deduct' })} aria-label={t('expenses.treatment')}>
+          <Select value={f.kind === 'withdrawal' ? 'informational' : f.profit_treatment} disabled={f.kind === 'withdrawal'} onChange={(e) => setF({ ...f, profit_treatment: e.target.value as 'deduct' })} aria-label={t('expenses.treatment')}>
             <option value="deduct">{t('expenses.deduct')}</option><option value="informational">{t('expenses.informational')}</option>
           </Select>
           <div className="flex gap-2 sm:col-span-2">
@@ -110,7 +143,7 @@ export function CategoryManager({ categories }: { categories: Category[] }) {
   );
 }
 
-type Rec = { id: string; title: string; amount: number; frequency: string; interval_days: number | null; next_run_date: string; end_date: string | null; is_active: boolean; category: string };
+type Rec = { id: string; title: string; amount: number; amount_usd: number | null; fx_rate: number | null; frequency: string; interval_days: number | null; next_run_date: string; end_date: string | null; is_active: boolean; category: string };
 
 export function RecurringManager({ categories, staff, items }: { categories: Category[]; staff: Opt[]; items: Rec[] }) {
   const t = useTranslations();
@@ -128,11 +161,11 @@ export function RecurringManager({ categories, staff, items }: { categories: Cat
           e.preventDefault();
           const form = e.currentTarget;
           const d = Object.fromEntries(new FormData(form).entries()) as Record<string, string>;
-          run(() => saveRecurring({ ...d, frequency: d.frequency as 'monthly', default_status: d.default_status as 'paid', category_id: d.category_id ?? '', title: d.title ?? '', amount: d.amount ?? '', start_date: d.start_date ?? '' }), { success: t('common.saved'), onSuccess: () => form.reset() });
+          run(() => saveRecurring({ ...d, currency: d.currency as 'DZD' | 'USD', frequency: d.frequency as 'monthly', default_status: d.default_status as 'paid', category_id: d.category_id ?? '', title: d.title ?? '', start_date: d.start_date ?? '' }), { success: t('common.saved'), onSuccess: () => form.reset() });
         }}>
           <Input name="title" required placeholder={t('expenses.titleField')} className="sm:col-span-2" />
           <Select name="category_id" required>{categories.map((c) => <option key={c.id} value={c.id}>{locale === 'ar' && c.name_ar ? c.name_ar : c.name}</option>)}</Select>
-          <Input name="amount" type="number" min={0} required placeholder={t('expenses.amountDzd')} />
+          <AmountFields />
           <Select name="frequency" value={freq} onChange={(e) => setFreq(e.target.value)}>{(['daily', 'weekly', 'monthly', 'yearly', 'custom'] as const).map((f) => <option key={f} value={f}>{t(`expenses.${f}`)}</option>)}</Select>
           {freq === 'custom' ? <Input name="interval_days" type="number" min={1} placeholder={t('expenses.intervalDays')} /> : <span />}
           <div className="grid gap-1"><Label className="text-xs">{t('expenses.startDate')}</Label><Input name="start_date" type="date" required defaultValue={todayInAlgiers()} /></div>
@@ -146,7 +179,7 @@ export function RecurringManager({ categories, staff, items }: { categories: Cat
             {items.map((r) => (
               <TR key={r.id} className={r.is_active ? '' : 'opacity-50'}>
                 <TD><div className="font-medium">{r.title}</div><div className="text-xs text-muted-foreground">{r.category} · {t(`expenses.${r.frequency as 'monthly'}`)}{r.interval_days ? ` (${r.interval_days})` : ''}</div></TD>
-                <TD className="tabular">{formatDZD(r.amount, locale)}</TD>
+                <TD className="tabular">{formatDZD(r.amount, locale)}{r.amount_usd != null ? <div className="text-xs text-muted-foreground">{formatUSD(r.amount_usd, r.fx_rate)}</div> : null}</TD>
                 <TD className="text-xs">{t('expenses.nextRun')}: {formatDate(r.next_run_date, locale)}</TD>
                 <TD><label className="flex items-center gap-1 text-xs"><Checkbox checked={r.is_active} onChange={(e) => run(() => toggleRecurring(r.id, e.target.checked))} />{t('common.active')}</label></TD>
               </TR>

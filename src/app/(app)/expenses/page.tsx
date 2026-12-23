@@ -13,6 +13,7 @@ import { Table, TBody, TD, TH, THead, TR } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Select } from '@/components/ui/input';
 import { formatDZD, formatDate, type AppLocale } from '@/lib/format';
+import { formatUSD } from './usd';
 import { CategoryManager, ExpenseDialog, ExpenseDelete, RecurringManager, type Category } from './expenses-client';
 
 type SP = { range?: string; from?: string; to?: string; category?: string; status?: string; product?: string; employee?: string };
@@ -27,7 +28,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
   const canManage = session.can('expenses.manage');
 
   let q = supabase.from('expenses')
-    .select('id, title, category_id, amount, amount_paid, expense_date, description, payment_method, payee, reference, attachment_path, payment_status, order_id, product_id, employee_id, recurring_id, orders(reference)')
+    .select('id, title, category_id, amount, amount_usd, fx_rate, amount_paid, expense_date, description, payment_method, payee, reference, attachment_path, payment_status, order_id, product_id, employee_id, recurring_id, orders(reference)')
     .gte('expense_date', range.from).lte('expense_date', range.to).order('expense_date', { ascending: false }).limit(500);
   if (sp.category) q = q.eq('category_id', sp.category);
   if (sp.status) q = q.eq('payment_status', sp.status);
@@ -39,7 +40,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
     supabase.from('expense_categories').select('id, name, name_ar, kind, profit_treatment, is_archived').order('sort_order').order('name'),
     supabase.from('products').select('id, name').order('name'),
     supabase.from('staff_directory').select('id, full_name').order('full_name'),
-    supabase.from('recurring_expenses').select('id, title, amount, frequency, interval_days, next_run_date, end_date, is_active, category_id').order('created_at', { ascending: false }),
+    supabase.from('recurring_expenses').select('id, title, amount, amount_usd, fx_rate, frequency, interval_days, next_run_date, end_date, is_active, category_id').order('created_at', { ascending: false }),
   ]);
   const cats = (categories ?? []) as Category[];
   const catName = (id: string) => {
@@ -47,12 +48,17 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
     return c ? (locale === 'ar' && c.name_ar ? c.name_ar : c.name) : '—';
   };
   const list = expenses ?? [];
-  const total = list.reduce((s, e) => s + Number(e.amount), 0);
-  const unpaid = list.reduce((s, e) => s + Number(e.amount) - Number(e.amount_paid), 0);
+  // Personal withdrawals are cash taken out of the business, not costs: shown on their own card,
+  // and left out of the expense total and trend.
+  const withdrawalCats = new Set(cats.filter((c) => c.kind === 'withdrawal').map((c) => c.id));
+  const costs = list.filter((e) => !withdrawalCats.has(e.category_id));
+  const total = costs.reduce((s, e) => s + Number(e.amount), 0);
+  const withdrawals = list.reduce((s, e) => s + (withdrawalCats.has(e.category_id) ? Number(e.amount) : 0), 0);
+  const unpaid = costs.reduce((s, e) => s + Number(e.amount) - Number(e.amount_paid), 0);
   const byCat = new Map<string, number>();
   for (const e of list) byCat.set(e.category_id, (byCat.get(e.category_id) ?? 0) + Number(e.amount));
   const byDay = new Map<string, number>();
-  for (const e of list) byDay.set(e.expense_date, (byDay.get(e.expense_date) ?? 0) + Number(e.amount));
+  for (const e of costs) byDay.set(e.expense_date, (byDay.get(e.expense_date) ?? 0) + Number(e.amount));
   const trend = [...byDay.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([day, amount]) => ({ day, amount }));
   const productName = Object.fromEntries((products ?? []).map((p) => [p.id, p.name]));
   const staffName = Object.fromEntries((staff ?? []).map((p) => [p.id, p.full_name]));
@@ -76,9 +82,10 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
         <button className="h-9 rounded-md border bg-card px-3 text-sm hover:bg-accent">{t('common.apply')}</button>
         <a className="inline-flex h-9 items-center rounded-md border bg-card px-3 text-sm hover:bg-accent" href={`/api/exports/expenses?format=xlsx&from=${range.from}&to=${range.to}`}>{t('common.exportXlsx')}</a>
       </form>
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label={t('expenses.totalPeriod')} value={formatDZD(total, locale)} />
         <StatCard label={t('expenses.unpaid')} value={formatDZD(unpaid, locale)} tone={unpaid > 0 ? 'warning' : 'default'} />
+        <StatCard label={t('expenses.withdrawalsPeriod')} value={formatDZD(withdrawals, locale)} hint={t('expenses.withdrawalsHint')} />
         <StatCard label={t('common.total')} value={list.length} />
       </div>
       <div className="grid gap-5 lg:grid-cols-3">
@@ -116,13 +123,14 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
                   </div>
                 </TD>
                 <TD className="text-xs">{catName(e.category_id)}</TD>
-                <TD className="tabular whitespace-nowrap">{formatDZD(e.amount, locale)}</TD>
+                <TD className="tabular whitespace-nowrap">{formatDZD(e.amount, locale)}{e.amount_usd != null ? <div className="text-xs text-muted-foreground">{formatUSD(Number(e.amount_usd), e.fx_rate == null ? null : Number(e.fx_rate))}</div> : null}</TD>
                 <TD><Badge className={statusTone[e.payment_status as keyof typeof statusTone]}>{t(`expenses.${e.payment_status as 'paid'}`)}</Badge></TD>
                 <TD className="text-xs">{e.payee ?? '—'}</TD>
                 <TD className="text-xs">{e.reference ?? '—'}</TD>
                 <TD>{e.attachment_path ? <a href={`/api/expenses/${e.id}/attachment`} target="_blank" rel="noopener noreferrer" aria-label={t('expenses.download')}><Paperclip className="size-4 text-primary" /></a> : null}</TD>
                 <TD className="flex gap-1">{canManage ? <><ExpenseDialog categories={cats.filter((c) => !c.is_archived || c.id === e.category_id)} products={products ?? []} staff={staff ?? []} expense={{
-                  id: e.id, title: e.title, category_id: e.category_id, amount: Number(e.amount), amount_paid: Number(e.amount_paid), expense_date: e.expense_date,
+                  id: e.id, title: e.title, category_id: e.category_id, amount: Number(e.amount),
+                  amount_usd: e.amount_usd == null ? null : Number(e.amount_usd), fx_rate: e.fx_rate == null ? null : Number(e.fx_rate), amount_paid: Number(e.amount_paid), expense_date: e.expense_date,
                   description: e.description ?? '', payment_method: e.payment_method ?? '', payee: e.payee ?? '', reference: e.reference ?? '', payment_status: e.payment_status,
                   order_reference: e.order_id ? String((e.orders as unknown as { reference: number } | null)?.reference ?? '') : '', product_id: e.product_id ?? '', employee_id: e.employee_id ?? '',
                 }} /><ExpenseDelete id={e.id} /></> : null}</TD>
@@ -135,7 +143,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
       {canManage ? (
         <div className="grid gap-5 xl:grid-cols-2">
           <CategoryManager categories={cats} />
-          <RecurringManager categories={cats.filter((c) => !c.is_archived)} staff={staff ?? []} items={(recurring ?? []).map((r) => ({ ...r, amount: Number(r.amount), category: catName(r.category_id) }))} />
+          <RecurringManager categories={cats.filter((c) => !c.is_archived)} staff={staff ?? []} items={(recurring ?? []).map((r) => ({ ...r, amount: Number(r.amount), amount_usd: r.amount_usd == null ? null : Number(r.amount_usd), fx_rate: r.fx_rate == null ? null : Number(r.fx_rate), category: catName(r.category_id) }))} />
         </div>
       ) : null}
     </div>
