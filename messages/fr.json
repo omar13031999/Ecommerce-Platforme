@@ -2,7 +2,11 @@
   "app": {
     "name": "Gestion Commandes",
     "tagline": "Confirmation, livraison et finances",
-    "install": "Installer l’app"
+    "install": "Installer l’app",
+    "installIos": "1. Touchez le bouton Partager ⬆️ en bas de Safari.\n2. Choisissez « Sur l'écran d'accueil ».\n3. Touchez « Ajouter » : l'icône apparaît sur votre écran.",
+    "installIosOther": "Sur iPhone, l'installation se fait uniquement depuis Safari :\n1. Copiez le lien et ouvrez-le dans Safari.\n2. Touchez Partager ⬆️ puis « Sur l'écran d'accueil ».",
+    "installAndroid": "1. Touchez les trois points ⋮ en haut du navigateur (Chrome).\n2. Choisissez « Installer l'application » ou « Ajouter à l'écran d'accueil ».\n3. Confirmez : l'icône apparaît sur votre écran.",
+    "installInApp": "Vous êtes dans le navigateur de Facebook ou Instagram, qui ne permet pas l'installation.\nTouchez ⋮ ou ⋯ puis « Ouvrir dans le navigateur » (Chrome ou Safari), et réessayez."
   },
   "common": {
     "save": "Enregistrer",
