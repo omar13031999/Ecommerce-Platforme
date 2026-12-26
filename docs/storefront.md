@@ -19,7 +19,8 @@
 * `store_products`: one row per catalogue product shown in the store — slug, published, display name, category, hook,
   description, crossed-out price, images (URLs), sizes, offers `[{qty, price(total), old, title}]`, delivery profile,
   name written on the order line (`sheet_name`, keeps the landing-page naming), sort order.
-  **The selling price is `products.selling_price`** — change it in *Produits* and the store follows (≤ 5 min cache).
+  **Price**: `store_products.price` when set (store / ads price), else `products.selling_price` (catalogue) — the
+  store follows within 5 minutes (cache).
 * `store_delivery_rates (profile, wilaya, home_fee, stopdesk_fee)`: customer delivery prices; seeded `std` (Family One
   pages) and `hn` (Hanoutna: TN shoes, smart flush). `null` = not offered (stop desk button disabled).
 
@@ -37,10 +38,10 @@
    that sheet row is the order and the import creates it — nothing is lost.
 5. Pixel events: PageView, ViewContent, InitiateCheckout (once), Purchase (eventID = order id, advanced matching).
 
-## Going live (owner)
-1. Merge the branch into the production branch (applies the migration at build).
-2. *Produits → Boutique → Importer les produits des landing pages*: preview, then import (links existing products by
-   unique SKU or exact name, creates the others; option to apply the landing-page prices).
-3. Check prices, tick *Boutique ouverte*, save. Ads can then point to `https://<platform>/store/p/<slug>`.
+## Live since 2026-12-26
+Migration 0049 imported the 35 landing-page products (the pages launched in the Meta ads) and opened the store with the
+5 general pixels. Existing catalogue products were reused (unique SKU / exact name) **without changing their catalogue
+price**; where it differs, the landing-page price is the store price. Missing products were created at the page price.
+Ads can point to `https://ecommerce-platforme.vercel.app/store/p/<slug>`.
 
 Not done yet: Conversions API (server-side events), custom domain, image upload (images are URLs).

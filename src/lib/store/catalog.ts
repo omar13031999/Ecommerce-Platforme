@@ -32,7 +32,7 @@ export type StoreData = {
 };
 
 type Row = {
-  slug: string; published: boolean; title: string | null; category: string; hook: string | null; description: string | null;
+  slug: string; price: number | null; published: boolean; title: string | null; category: string; hook: string | null; description: string | null;
   compare_at_price: number | null; images: string[]; sizes: string[]; offers: StoreOffer[]; delivery_profile: string; sheet_name: string | null;
   sort_order: number; products: { name: string; sku: string | null; selling_price: number; is_archived: boolean } | null;
 };
@@ -42,7 +42,7 @@ async function load(): Promise<StoreData> {
   const [settings, rows, rates] = await Promise.all([
     db.from('store_settings').select('enabled, store_name, pixel_ids, order_prefix, sheet_backup_url').maybeSingle(),
     db.from('store_products')
-      .select('slug, published, title, category, hook, description, compare_at_price, images, sizes, offers, delivery_profile, sheet_name, sort_order, products!inner(name, sku, selling_price, is_archived)')
+      .select('slug, price, published, title, category, hook, description, compare_at_price, images, sizes, offers, delivery_profile, sheet_name, sort_order, products!inner(name, sku, selling_price, is_archived)')
       .eq('published', true).order('sort_order').order('slug'),
     db.from('store_delivery_rates').select('profile, wilaya_code, home_fee, stopdesk_fee'),
   ]);
@@ -52,12 +52,13 @@ async function load(): Promise<StoreData> {
 
   const products: StoreProduct[] = ((rows.data ?? []) as unknown as Row[])
     .filter((r) => r.products && !r.products.is_archived && r.images.length > 0)
-    .map((r) => ({
+    .map((r) => ({ r, price: r.price != null ? Number(r.price) : Number(r.products!.selling_price) }))
+    .map(({ r, price }) => ({
       slug: r.slug,
       name: r.title?.trim() || r.products!.name,
       category: r.category,
-      price: Number(r.products!.selling_price),
-      compareAt: r.compare_at_price != null && Number(r.compare_at_price) > Number(r.products!.selling_price) ? Number(r.compare_at_price) : null,
+      price,
+      compareAt: r.compare_at_price != null && Number(r.compare_at_price) > price ? Number(r.compare_at_price) : null,
       hook: r.hook,
       description: r.description,
       images: r.images,

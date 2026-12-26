@@ -1107,7 +1107,7 @@
     "sheetBackup": "URL du Google Sheet de secours (Apps Script)",
     "sheetBackupHint": "Utilisé seulement si la plateforme ne répond pas ; la plateforme l'importe ensuite.",
     "add": "Ajouter un produit",
-    "priceFromCatalogue": "Le prix est le prix de vente du produit (page Produits).",
+    "priceFromCatalogue": "Le prix est le prix de vente du catalogue, sauf si un prix boutique est saisi.",
     "slug": "Lien (slug)",
     "category": "Catégorie",
     "titleField": "Nom affiché",
@@ -1128,8 +1128,11 @@
     "planSkip": "déjà dans la boutique",
     "planCreate": "nouveau produit à {price} DA",
     "planLink": "lié à « {name} » ({price} DA — page {page} DA)",
-    "usePagePrices": "Utiliser les prix des landing pages pour les produits liés",
+    "usePagePrices": "Aligner le prix du catalogue sur la landing page (sinon la boutique vend au prix de la page, catalogue inchangé)",
     "importApply": "Importer ({n})",
-    "importDone": "Terminé : {created} créés, {linked} liés"
+    "importDone": "Terminé : {created} créés, {linked} liés",
+    "storePrice": "Prix boutique",
+    "storePriceHint": "vide = prix de vente du catalogue",
+    "catalogue": "Catalogue"
   }
 }

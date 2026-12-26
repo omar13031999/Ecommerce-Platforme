@@ -51,6 +51,7 @@ const productSchema = z.object({
   hook: z.string().trim().max(300).optional(),
   description: z.string().trim().max(4000).optional(),
   compare_at_price: z.union([z.coerce.number().min(0), z.literal('').transform(() => null), z.null()]).optional(),
+  price: z.union([z.coerce.number().min(0), z.literal('').transform(() => null), z.null()]).optional(),
   images: z.string().max(10000).optional(),
   sizes: z.string().max(300).optional(),
   offers: z.string().max(2000).optional(),
@@ -71,7 +72,7 @@ export async function saveStoreProduct(input: z.input<typeof productSchema>) {
     try { offers = parseOffers(p.offers); } catch { throw new AppError('invalid_input', 400, { offers: ['format'] }); }
     const supabase = await createClient();
     const { error } = await supabase.from('store_products').upsert({
-      product_id: p.product_id, slug: p.slug, published: p.published, title: p.title || null, category: p.category,
+      product_id: p.product_id, slug: p.slug, price: p.price ?? null, published: p.published, title: p.title || null, category: p.category,
       hook: p.hook || null, description: p.description || null, compare_at_price: p.compare_at_price ?? null,
       images, sizes, offers, delivery_profile: p.delivery_profile, sheet_name: p.sheet_name || null, sort_order: p.sort_order,
     }, { onConflict: 'product_id' });
@@ -179,13 +180,16 @@ export async function applyLegacyImport(input: { usePagePrices: boolean }) {
         productId = data.id; created++;
       } else {
         linked++;
-        if (input.usePagePrices && s.platformPrice !== l.price) {
+        if (input.usePagePrices && s.platformPrice !== l.price) { // owner chose to align the catalogue on the pages
           const { error } = await supabase.from('products').update({ selling_price: l.price }).eq('id', productId!);
           if (error) throw fromDbError(error);
         }
       }
       const { error } = await supabase.from('store_products').insert({
-        product_id: productId, slug: l.slug, published: true, title: l.name, category: l.category, hook: l.hook,
+        product_id: productId, slug: l.slug,
+        // keep the landing-page price for the store even when the catalogue price is left as it is
+        price: s.action === 'link' && !input.usePagePrices && s.platformPrice !== l.price ? l.price : null,
+        published: true, title: l.name, category: l.category, hook: l.hook,
         description: l.description, compare_at_price: l.old, images: l.images, sizes: l.sizes,
         offers: l.offers.map((o) => ({ qty: o.qty, price: o.price, old: o.old ?? null, title: o.title })),
         delivery_profile: l.profile, sheet_name: l.sheet, sort_order: l.sort,

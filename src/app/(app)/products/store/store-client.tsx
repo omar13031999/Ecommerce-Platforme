@@ -29,7 +29,7 @@ export function StoreSettingsForm({ initial, canEdit }: { initial: Settings; can
 }
 
 type Item = {
-  product_id: string; productName: string; slug: string; published: boolean; title: string; category: string; hook: string; description: string;
+  product_id: string; productName: string; slug: string; price: number | null; published: boolean; title: string; category: string; hook: string; description: string;
   compare_at_price: number | null; images: string; sizes: string; offers: string; delivery_profile: string; sheet_name: string; sort_order: number;
 };
 const slugify = (s: string) => s.normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-').toLowerCase().slice(0, 60);
@@ -38,7 +38,7 @@ export function StoreProductDialog({ item, products, profiles }: { item?: Item; 
   const t = useTranslations();
   const { run, pending } = useAction();
   const [open, setOpen] = useState(false);
-  const empty: Item = { product_id: '', productName: '', slug: '', published: true, title: '', category: 'other', hook: '', description: '', compare_at_price: null, images: '', sizes: '', offers: '', delivery_profile: 'std', sheet_name: '', sort_order: 0 };
+  const empty: Item = { product_id: '', productName: '', slug: '', price: null, published: true, title: '', category: 'other', hook: '', description: '', compare_at_price: null, images: '', sizes: '', offers: '', delivery_profile: 'std', sheet_name: '', sort_order: 0 };
   const [f, setF] = useState<Item>(item ?? empty);
   const set = (p: Partial<Item>) => setF({ ...f, ...p });
   return (
@@ -63,6 +63,7 @@ export function StoreProductDialog({ item, products, profiles }: { item?: Item; 
           <div className="grid gap-1.5"><Label>{t('store.hook')}</Label><Input value={f.hook} onChange={(e) => set({ hook: e.target.value })} /></div>
           <div className="grid gap-1.5"><Label>{t('common.description')}</Label><Textarea rows={2} value={f.description} onChange={(e) => set({ description: e.target.value })} /></div>
           <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-1.5 col-span-2"><Label>{t('store.storePrice')}</Label><Input type="number" min={0} placeholder={t('store.storePriceHint')} value={f.price ?? ''} onChange={(e) => set({ price: e.target.value === '' ? null : Number(e.target.value) })} /></div>
             <div className="grid gap-1.5"><Label>{t('store.compareAt')}</Label><Input type="number" min={0} value={f.compare_at_price ?? ''} onChange={(e) => set({ compare_at_price: e.target.value === '' ? null : Number(e.target.value) })} /></div>
             <div className="grid gap-1.5"><Label>{t('store.sizes')}</Label><Input dir="ltr" placeholder="39, 40, 41" value={f.sizes} onChange={(e) => set({ sizes: e.target.value })} /></div>
           </div>
@@ -76,7 +77,7 @@ export function StoreProductDialog({ item, products, profiles }: { item?: Item; 
           <div className="grid gap-1.5"><Label>{t('store.sheetName')}</Label><Input value={f.sheet_name} onChange={(e) => set({ sheet_name: e.target.value })} /></div>
         </div>
         <DialogFooter>
-          <Button disabled={pending || !f.product_id || !f.slug} onClick={() => run(() => saveStoreProduct({ ...f, compare_at_price: f.compare_at_price ?? null }), { success: t('common.saved'), onSuccess: () => setOpen(false) })}>{t('common.save')}</Button>
+          <Button disabled={pending || !f.product_id || !f.slug} onClick={() => run(() => saveStoreProduct({ ...f, compare_at_price: f.compare_at_price ?? null, price: f.price ?? null }), { success: t('common.saved'), onSuccess: () => setOpen(false) })}>{t('common.save')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -112,7 +113,7 @@ export function LegacyImport() {
   const { run, pending } = useAction();
   const [open, setOpen] = useState(false);
   const [plan, setPlan] = useState<LegacyPlan[] | null>(null);
-  const [usePagePrices, setUse] = useState(true);
+  const [usePagePrices, setUse] = useState(false);
   const todo = (plan ?? []).filter((p) => p.action !== 'skip');
   return (
     <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (o) { setPlan(null); run(() => previewLegacyImport(), { refresh: false, onSuccess: (d) => setPlan(d ?? []) }); } }}>
