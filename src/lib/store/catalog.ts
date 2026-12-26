@@ -18,6 +18,7 @@ export type StoreProduct = {
   offers: StoreOffer[];
   profile: string;
   sku: string | null;
+  sheetName: string;
 };
 export type DeliveryRates = Record<string, { home: number | null; stop: number | null }>; // key = wilaya code
 export type StoreData = {
@@ -32,7 +33,7 @@ export type StoreData = {
 
 type Row = {
   slug: string; published: boolean; title: string | null; category: string; hook: string | null; description: string | null;
-  compare_at_price: number | null; images: string[]; sizes: string[]; offers: StoreOffer[]; delivery_profile: string;
+  compare_at_price: number | null; images: string[]; sizes: string[]; offers: StoreOffer[]; delivery_profile: string; sheet_name: string | null;
   sort_order: number; products: { name: string; sku: string | null; selling_price: number; is_archived: boolean } | null;
 };
 
@@ -41,7 +42,7 @@ async function load(): Promise<StoreData> {
   const [settings, rows, rates] = await Promise.all([
     db.from('store_settings').select('enabled, store_name, pixel_ids, order_prefix, sheet_backup_url').maybeSingle(),
     db.from('store_products')
-      .select('slug, published, title, category, hook, description, compare_at_price, images, sizes, offers, delivery_profile, sort_order, products!inner(name, sku, selling_price, is_archived)')
+      .select('slug, published, title, category, hook, description, compare_at_price, images, sizes, offers, delivery_profile, sheet_name, sort_order, products!inner(name, sku, selling_price, is_archived)')
       .eq('published', true).order('sort_order').order('slug'),
     db.from('store_delivery_rates').select('profile, wilaya_code, home_fee, stopdesk_fee'),
   ]);
@@ -64,6 +65,7 @@ async function load(): Promise<StoreData> {
       offers: (Array.isArray(r.offers) ? r.offers : []).map((o) => ({ qty: Number(o.qty), price: Number(o.price), old: o.old != null ? Number(o.old) : null, title: String(o.title ?? '') })),
       profile: r.delivery_profile,
       sku: r.products!.sku,
+      sheetName: r.sheet_name?.trim() || r.title?.trim() || r.products!.name,
     }));
 
   const byProfile: Record<string, DeliveryRates> = {};

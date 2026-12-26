@@ -5,7 +5,7 @@ import { WILAYAS_AR, WILAYAS_FR, dzd, normalizePhone, orderSubtotal, validPhone 
 import { identify, track } from './pixel';
 
 type Props = {
-  product: { slug: string; name: string; price: number; offers: StoreOffer[]; sizes: string[] };
+  product: { slug: string; name: string; price: number; offers: StoreOffer[]; sizes: string[]; sku: string; sheetName: string };
   rates: DeliveryRates;
   prefix: string;
   sheetBackupUrl: string | null;
@@ -62,18 +62,22 @@ export function OrderForm({ product: P, rates, prefix, sheetBackupUrl }: Props) 
     };
   }
 
-  /** Last resort when the platform cannot be reached: keep the order in the Google Sheet (imported by the platform). */
-  function sheetFallback(b: ReturnType<typeof body>, beacon: boolean) {
+  /**
+   * Copy of the order in the Google Sheet (sheet reports). When the platform already recorded it, the sheet import
+   * recognises the order id and skips the row (no duplicate); when the platform could not be reached, the row is
+   * the order and the sheet import creates it.
+   */
+  function writeSheet(b: ReturnType<typeof body>, beacon: boolean, recorded: boolean) {
     if (!sheetBackupUrl) return;
     const s = orderSubtotal(P.price, P.offers, b.offer, b.qty);
     const f = b.wilaya ? (b.delivery_type === 'stopdesk' ? rates[String(b.wilaya)]?.stop : rates[String(b.wilaya)]?.home) ?? 0 : 0;
     const payload = JSON.stringify({
       action: 'addOrderss', orderId: b.external_id, name: b.customer_name, phone: b.phone,
-      product: `${P.name}${b.size ? ` - مقاس ${b.size}` : ''} x${s.units}`, qty: s.units, address: '',
+      product: `${P.sheetName}${b.size ? ` - مقاس ${b.size}` : ''} x${s.units}`, qty: s.units, address: '',
       state: b.wilaya ? WILAYAS_FR[b.wilaya - 1] : '', commune: b.commune ?? '', total: s.amount + f, deleveryPrice: f,
       deliveryType: b.delivery_type === 'stopdesk' ? 'stopdesk' : 'home',
-      note: [b.abandoned ? 'متروك ⚠️' : 'مكتمل ✅', 'المتجر (احتياطي)', b.offer ? opts[b.offer]?.title ?? '' : ''].filter(Boolean).join(' · '),
-      choix: b.size ?? '', sku: P.slug,
+      note: [b.abandoned ? 'متروك ⚠️' : 'مكتمل ✅', recorded ? 'المتجر' : 'المتجر (احتياطي)', b.offer ? opts[b.offer]?.title ?? '' : ''].filter(Boolean).join(' · '),
+      choix: b.size ?? '', sku: P.sku,
     });
     for (const u of [sheetBackupUrl, BACKUP_URL]) {
       if (beacon && navigator.sendBeacon) navigator.sendBeacon(u, new Blob([payload], { type: 'text/plain;charset=utf-8' }));
@@ -82,7 +86,7 @@ export function OrderForm({ product: P, rates, prefix, sheetBackupUrl }: Props) 
   }
 
   useEffect(() => {
-    state.current.session = `S${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+    state.current.session = prefix + String(Math.floor(Math.random() * 1e9)).padStart(9, '0'); // same id shape as orders: the sheet import recognises it
     const abandon = () => {
       const s = state.current;
       if (s.done || s.abandoned) return;
@@ -90,7 +94,8 @@ export function OrderForm({ product: P, rates, prefix, sheetBackupUrl }: Props) 
       if (b.customer_name.length < 2 || !validPhone(b.phone)) return;
       s.abandoned = true;
       const blob = new Blob([JSON.stringify(b)], { type: 'text/plain;charset=utf-8' });
-      if (!navigator.sendBeacon?.('/api/store/order', blob)) sheetFallback(b, true);
+      const sent = Boolean(navigator.sendBeacon?.('/api/store/order', blob));
+      writeSheet(b, true, sent);
     };
     const vis = () => { if (document.visibilityState === 'hidden') abandon(); };
     window.addEventListener('pagehide', abandon);
@@ -135,7 +140,7 @@ export function OrderForm({ product: P, rates, prefix, sheetBackupUrl }: Props) 
         }
       } catch { /* network: retry once, then keep it in the sheet */ }
     }
-    if (!ok) sheetFallback(data, false);
+    writeSheet(data, false, ok);
     const parts = name.trim().split(/\s+/);
     identify({ ph: `213${ph.slice(1)}`, fn: parts[0] ?? '', ln: parts.slice(1).join(' '), ct: commune.trim(), st: WILAYAS_AR[wilaya - 1] ?? '', country: 'dz', external_id: ph });
     track('Purchase', { content_ids: [P.slug], content_name: P.name, content_type: 'product', num_items: sub.units, value: total, currency: 'DZD' }, { eventID: orderId });

@@ -42,7 +42,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
         {p.description && p.description !== p.hook ? <p className="text-[14.5px] text-neutral-500">{p.description}</p> : null}
       </div>
       <OrderForm
-        product={{ slug: p.slug, name: p.name, price: p.price, offers: p.offers, sizes: p.sizes }}
+        product={{ slug: p.slug, name: p.name, price: p.price, offers: p.offers, sizes: p.sizes, sku: p.sku ?? p.slug, sheetName: p.sheetName }}
         rates={rates}
         prefix={s.orderPrefix}
         sheetBackupUrl={s.sheetBackupUrl}

@@ -110,3 +110,24 @@ describe('landing-page import plan', () => {
     expect(plan.find((p) => p.slug === 'VCOMB3')).toMatchObject({ action: 'skip' });
   });
 });
+
+describe('sheet import skips rows already recorded by the store', () => {
+  it('blanks only rows whose order id is a store (api) order', async () => {
+    vi.resetModules();
+    const calls: string[][] = [];
+    const db = { from: () => ({ select: () => ({ eq: () => ({ is: () => ({ in: async (_c: string, ids: string[]) => { calls.push(ids); return { data: [{ external_id: 'Omar123456789' }], error: null }; } }) }) }) }) };
+    vi.doMock('@/lib/supabase/admin', () => ({ createAdminClient: () => db }));
+    const { blankStoreRows } = await import('@/lib/services/sheets-sync');
+    const rows = [
+      ['Omar123456789', 'Ali', '0661234567'],   // recorded by the store → blanked
+      ['Omar987654321', 'Sami', '0770000000'],  // sheet fallback (platform was down) → kept
+      ['TWC502924146', 'Karim', '0550000000'],  // landing page order → kept
+      ['', 'no id', ''],
+    ];
+    const r = await blankStoreRows(db as never, rows);
+    expect(r.skipped).toBe(1);
+    expect(r.rows[0]).toEqual(['', '', '']);
+    expect(r.rows.slice(1)).toEqual(rows.slice(1));
+    expect(calls[0]).toEqual(['Omar123456789', 'Omar987654321', 'TWC502924146']);
+  });
+});

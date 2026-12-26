@@ -1,7 +1,8 @@
 # Storefront (المتجر) — public COD store inside the platform
 
 > **بالعربية:** المتجر صار جزء من المنصة: `/store` للزبائن، و«المنتجات ← المتجر» للتسيير. السعر هو سعر البيع تاع المنتج
-> في الكتالوج، والطلبية تدخل مباشرة للطلبيات (المصدر API) وتتوزع على المؤكدات كيما طلبيات الشيت. الشيت يبقى احتياطي فقط.
+> في الكتالوج، والطلبية تدخل مباشرة للطلبيات (المصدر API) وتتوزع على المؤكدات كيما طلبيات الشيت. نسخة تتكتب في الشيت للتقارير،
+> والاستيراد من الشيت يعرفها ويتخطاها (بلا تكرار)؛ إذا المنصة طاحت، سطر الشيت هو لي يدخل الطلبية.
 
 ## Where things are
 | Item | Path |
@@ -30,9 +31,10 @@
    Retries with the same `external_id` return the same order (idempotent).
 3. Abandoned forms (name + valid phone, page hidden) are sent with `abandoned: true` → order flagged *à vérifier*
    «طلبية متروكة», like the `متروك` rows of the sheet.
-4. If the platform does not answer (network / 5xx twice) the page writes the order to the Google Sheet backup instead
-   (`addOrderss`), which the sheet sync imports — nothing is lost. The sheet is **not** written when the platform
-   accepted the order (that would create a duplicate through the sheet import).
+4. Every order (and abandoned form) is also written to the Google Sheet backup (`addOrderss`) for the sheet reports.
+   The sheet import skips rows whose order id belongs to an order the store already recorded (`blankStoreRows`
+   in `sheets-sync.ts`, any column mapping) — no duplicate. If the platform did not answer (network / 5xx twice),
+   that sheet row is the order and the import creates it — nothing is lost.
 5. Pixel events: PageView, ViewContent, InitiateCheckout (once), Purchase (eventID = order id, advanced matching).
 
 ## Going live (owner)

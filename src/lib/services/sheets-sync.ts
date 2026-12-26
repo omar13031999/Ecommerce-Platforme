@@ -127,6 +127,34 @@ async function aiOrders(src: SheetSource, header: string[], rows: string[][], he
   };
 }
 
+/** Order ids written by the store (prefix + 9 digits, e.g. Omar123456789). */
+const STORE_ORDER_ID = /^[A-Za-z]{1,10}\d{9}$/;
+
+/**
+ * The store records its orders directly (source 'api') and also writes a copy to the Google Sheet for the sheet
+ * reports. Rows carrying the id of an order already recorded by the store are blanked here, so the sheet import
+ * never creates them a second time — whatever the source's column mapping. Rows the store could only write to the
+ * sheet (platform unreachable) have no such order and are imported normally.
+ */
+export async function blankStoreRows(db: ReturnType<typeof createAdminClient>, rows: string[][]) {
+  const ids = [...new Set(rows.flatMap((r) => r.map((c) => String(c ?? '').trim()).filter((v) => STORE_ORDER_ID.test(v))))];
+  if (!ids.length) return { rows, skipped: 0 };
+  const known = new Set<string>();
+  for (let i = 0; i < ids.length; i += 200) {
+    const { data, error } = await db.from('orders').select('external_id').eq('source', 'api').is('source_id', null).in('external_id', ids.slice(i, i + 200));
+    if (error) throw error; // never import blindly: a failed check would duplicate store orders
+    for (const o of data ?? []) known.add(o.external_id as string);
+  }
+  if (!known.size) return { rows, skipped: 0 };
+  let skipped = 0;
+  const out = rows.map((r) => {
+    if (!r.some((c) => known.has(String(c ?? '').trim()))) return r;
+    skipped++;
+    return r.map(() => '');
+  });
+  return { rows: out, skipped };
+}
+
 export async function syncSheetSource(sourceId: string, trigger: 'schedule' | 'manual' | 'retry' = 'schedule', actorId?: string | null) {
   const db = createAdminClient();
   const { data: src, error } = await db.from('sheet_sources').select('*').eq('id', sourceId).single<SheetSource>();
@@ -134,9 +162,12 @@ export async function syncSheetSource(sourceId: string, trigger: 'schedule' | 'm
   const runId = await startRun('google_sheets', src.id, trigger, actorId);
   const stats: Record<string, number> = { rows: 0, orders: 0, created: 0, updated: 0, unchanged: 0, errors: 0, unmatched: 0 };
   try {
-    const { header, rows, headerRow } = await readSourceRows(src);
+    const read = await readSourceRows(src);
+    const { header, headerRow } = read;
     if (headerRow !== src.header_row) await db.from('sheet_sources').update({ header_row: headerRow }).eq('id', src.id);
-    stats.rows = rows.length;
+    stats.rows = read.rows.length;
+    const { rows, skipped: storeRows } = await blankStoreRows(db, read.rows);
+    if (storeRows) stats.store_rows = storeRows;
     let orders: ExternalOrder[];
     let errors: { row: number; external_id: string | null; error: string }[];
     let reextract: ExternalOrder[] = [];
