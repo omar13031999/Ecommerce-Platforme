@@ -13,6 +13,7 @@ export const NAV: NavSection[] = [
       { href: '/delivery', key: 'delivery', icon: 'Truck', any: ['delivery.view'] },
       { href: '/products', key: 'products', icon: 'Package', any: ['products.manage', 'products.create', 'finance.view'] },
       { href: '/products/matching', key: 'matching', icon: 'GitMerge', any: ['products.manage', 'orders.manage'] },
+      { href: '/products/store', key: 'store', icon: 'Store', any: ['products.manage'] },
       { href: '/analytics', key: 'analytics', icon: 'BarChart3', any: ['reports.operational', 'finance.view'] },
     ],
   },

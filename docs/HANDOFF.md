@@ -135,6 +135,10 @@ ECOTRACK order cannot be deleted). `maystro.live.ts` and `stock.live.ts` are rea
   /colis/{tracking}` (only in preparation), webhook as trigger. Verified live read-only (`tests/live/ecomdelivery.live.ts`,
   no parcel created).
 
+**Storefront** (`/store`, back office *Produits → Boutique*, docs/storefront.md, migration 0048): public COD store
+inside the platform; prices from the catalogue, orders straight into `orders` (source `api`) via `store_place_order`,
+general pixels, Google Sheet only as fallback. Built 2026-12-26 on branch `claude/storefront` — not merged yet.
+
 **Other**: products (cost history, bulk price import with SKU families, carrier stock columns), finance (profit maturity,
 COD reconciliation), expenses (recurring), Meta Ads, analytics, team & permissions, notifications, audit log (incl.
 deletions), owner account page (password change), branded UI (dark sidebar, pill tabs, login hero).

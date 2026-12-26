@@ -1,0 +1,806 @@
+[
+{
+"slug": "microscope-kids",
+"name": "ميكروسكوب علمي للأطفال",
+"sheet": null,
+"sku": "MIC01",
+"price": 4200,
+"old": null,
+"offers": [
+{
+"qty": 2,
+"price": 7990,
+"old": 8400,
+"title": "قطعتين"
+}
+],
+"sizes": [],
+"images": [
+"https://family-one-jouets-kid.vercel.app/img/0.webp",
+"https://family-one-jouets-kid.vercel.app/img/4.webp",
+"https://family-one-jouets-kid.vercel.app/img/5.webp",
+"https://family-one-jouets-kid.vercel.app/img/6.webp",
+"https://lh3.googleusercontent.com/d/17GAzwZO23hwM6GFd_Bhktu6PX0Y2J1E1=w700",
+"https://lh3.googleusercontent.com/d/1WqsU0UzI9I4sYpPRtAciSt0Lo_tjGYpe=w700",
+"https://lh3.googleusercontent.com/d/10moJxulWiUSOmmpXpmWbV4Qclu7YAG0F=w700"
+],
+"hook": "خلّي ولدك يشوف العالم المخفي بعينيه 🔬",
+"description": "ميكروسكوب علمي للأطفال بتكبير حتى 1200x مع إضاءة LED وأدوات تجربة",
+"category": "kids",
+"profile": "std",
+"sort": 0
+},
+{
+"slug": "spiderman-claw",
+"name": "يد سبايدرمان بالمخالب",
+"sheet": null,
+"sku": "SPIDER",
+"price": 1950,
+"old": null,
+"offers": [],
+"sizes": [],
+"images": [
+"https://lh3.googleusercontent.com/d/1JGXWRkJkhVar_8Aw7nPcnTx1YAdva-8B=w700",
+"https://lh3.googleusercontent.com/d/1XRBEoHo2vmIIFloULZuTwnbE8FsYf2xu=w700",
+"https://lh3.googleusercontent.com/d/1SkHzjk59iKQr5eQwWbSEzTKvQg41MI2V=w700",
+"https://lh3.googleusercontent.com/d/1o_IxMZlX2OqLYxILbcpt2ZQO4bNRnZdy=w700"
+],
+"hook": "وليدك يحب سبايدرمان؟ خليه يولي سبايدرمان الحقيقي! 🕷️",
+"description": "يد سبايدرمان بالمخالب: قاذف السهام مع قفاز",
+"category": "kids",
+"profile": "std",
+"sort": 10
+},
+{
+"slug": "talkies-walkie-camera",
+"name": "ووكي توكي بالكاميرا للأطفال",
+"sheet": "Talkies Walkie camera",
+"sku": "TTT",
+"price": 5500,
+"old": null,
+"offers": [],
+"sizes": [],
+"images": [
+"https://image.cdnfoorweb.com/products/main/a65d6687-3010-4763-8bcb-44fd82d20360-product_TalkiesWalkiecamera_main.webp",
+"https://image.cdnfoorweb.com/products/gallery/ee5b7eca-5297-46d7-a24b-901b2dd639fd-product_TalkiesWalkiecamera_0.webp",
+"https://image.cdnfoorweb.com/products/gallery/2bd8fa1e-60e9-4ae7-9f7c-076fb47e462a-product_TalkiesWalkiecamera_1.webp",
+"https://image.cdnfoorweb.com/products/gallery/3b7e3765-93e2-4974-a35f-c0df9f72c3df-product_TalkiesWalkiecamera_2.webp"
+],
+"hook": "بعّد ولادك على الهاتف، وخلّيهم يلعبو ويتكلمو مع بعضاهم",
+"description": "ووكي توكي بالكاميرا للأطفال: مدى أكثر من 50 متر، كاميرا HD، تغيير الصوت وبطارية قابلة للشحن",
+"category": "kids",
+"profile": "std",
+"sort": 20
+},
+{
+"slug": "projecteur-kids",
+"name": "كشاف ضوئي للأطفال",
+"sheet": "كشاف ضوئي الاطفال",
+"sku": "KDS",
+"price": 3990,
+"old": null,
+"offers": [],
+"sizes": [],
+"images": [
+"https://image.cdnfoorweb.com/products/main/e46112c3-5175-48aa-b901-f80afad624b0-product_DecorationKids_main.webp",
+"https://image.cdnfoorweb.com/products/gallery/8ae8a19a-382f-477a-8e70-4ce742a38fe5-product_DecorationKids_1.webp",
+"https://image.cdnfoorweb.com/products/editor/aec73f18-04d8-44c4-b20d-7ca37628293f-texteditor_Projecteurkids_0.webp",
+"https://image.cdnfoorweb.com/products/editor/fde5ba79-0090-4579-89cf-912e8d99a27d-texteditor_Projecteurkids_1.webp",
+"https://image.cdnfoorweb.com/products/editor/fe484482-fbd6-4832-99a2-91509b3881f3-texteditor_Projecteurkids_2.webp",
+"https://image.cdnfoorweb.com/products/editor/f0843707-799b-42ab-b7d4-0620edb30bbe-texteditor_Projecteurkids_3.webp",
+"https://image.cdnfoorweb.com/products/editor/905844d3-4239-4046-afb8-54e0209b1986-texteditor_Projecteurkids_4.webp",
+"https://image.cdnfoorweb.com/products/editor/5b82bc5d-5ab7-49d0-9079-dea47b6b68cc-texteditor_Projecteurkids_5.webp",
+"https://image.cdnfoorweb.com/products/editor/f704cece-2f6d-4799-a252-00bbbf11eaa9-texteditor_Projecteurkids_6.webp",
+"https://image.cdnfoorweb.com/products/editor/46026c48-92cc-450d-a45a-55eeebe68178-texteditor_Projecteurkids_7.webp"
+],
+"hook": "طفلك ما يحبش يرقد؟ حوّل غرفتو لسما نجوم وقمر ويرقد مرتاح كل ليلة",
+"description": "كشاف ضوئي للأطفال يحوّل الغرفة إلى سماء نجوم وقمر، مع موسيقى هادئة بالبلوتوث",
+"category": "kids",
+"profile": "std",
+"sort": 30
+},
+{
+"slug": "kiiids-water-mat",
+"name": "بساط الماء السحري للأطفال",
+"sheet": null,
+"sku": "KIIIDS",
+"price": 1490,
+"old": null,
+"offers": [],
+"sizes": [],
+"images": [
+"https://image.cdnfoorweb.com/products/main/3a912776-2ec5-4333-b3f8-48fbbcf9c83c-product_KIIIDS_main.webp",
+"https://image.cdnfoorweb.com/products/gallery/2a4ff973-8f20-4885-a998-7deecec31934-product_KIIIDS_0.webp",
+"https://image.cdnfoorweb.com/products/gallery/33b87958-a9fa-4f3b-bc6b-788adbea0e4e-product_KIIIDS_1.webp"
+],
+"hook": "صيف مليان فرح ورشّ ماء فالدار ❤️",
+"description": "بساط الماء السحري للأطفال، ألعاب ورشّ ماء للصيف بسعر 1490 دج",
+"category": "kids",
+"profile": "std",
+"sort": 40
+},
+{
+"slug": "TOILET-SENSOR",
+"name": "الفلاش الذكي بدون لمس",
+"sheet": null,
+"sku": "CTNSPW1A7L",
+"price": 5900,
+"old": null,
+"offers": [],
+"sizes": [],
+"images": [
+"https://family-one-toilet-sensor.vercel.app/imgs/img4.jpg",
+"https://family-one-toilet-sensor.vercel.app/imgs/img1.jpg",
+"https://family-one-toilet-sensor.vercel.app/imgs/img2.jpg",
+"https://family-one-toilet-sensor.vercel.app/imgs/img3.jpg"
+],
+"hook": "شغّل السيفون بدون لمس بحركة يد أو قدم فقط",
+"description": "حساس يركب على السيفون ويشغّله بحركة يد أو قدم، بلا لمس — نظافة صحية أكثر لحمامك",
+"category": "home",
+"profile": "hn",
+"sort": 50
+},
+{
+"slug": "VCOMB3",
+"name": "جهاز نزع القمل والصيبان",
+"sheet": null,
+"sku": "VCOMB3",
+"price": 2390,
+"old": 2900,
+"offers": [],
+"sizes": [],
+"images": [
+"https://image.cdnfoorweb.com/products/main/7c5f748a-ae00-4144-b790-2e7c2b39151f-product_VCOMB3_main.webp",
+"https://image.cdnfoorweb.com/products/gallery/be421c0c-6a0c-446e-865f-2ddc93f1683a-product_VCOMB3_0.webp",
+"https://image.cdnfoorweb.com/products/gallery/6450f6e4-cca6-411e-a37f-db3e7fa49a12-product_VCOMB3_1.webp",
+"https://image.cdnfoorweb.com/products/gallery/5376edf5-937d-48b4-b59e-537f95ee081d-product_VCOMB3_2.webp",
+"https://image.cdnfoorweb.com/products/gallery/51b84fef-79f0-49bc-83ee-fc9549d7a932-product_VCOMB3_3.webp",
+"https://image.cdnfoorweb.com/products/gallery/11b35539-83f0-4248-8aae-1704689779b5-product_VCOMB3_4.webp"
+],
+"hook": "تهناي من القمل والصيبان بلا دواء وبلا تعب!",
+"description": "جهاز كهربائي يشفط القمل والصيبان بلا مواد كيميائية. 2390 دج",
+"category": "home",
+"profile": "std",
+"sort": 60
+},
+{
+"slug": "pedal-exercice",
+"name": "بيدال التمارين الرياضية",
+"sheet": null,
+"sku": "PED01",
+"price": 8600,
+"old": null,
+"offers": [],
+"sizes": [],
+"images": [
+"https://image.cdnfoorweb.com/products/main/ad7cddff-279e-47f4-9fc1-9d1eece56e67-product_pedalier-d-exercice-ktbup_main.webp",
+"https://image.cdnfoorweb.com/products/gallery/e6f55aad-ada4-443e-a609-7f7930bd1f55-product_pedalier-d-exercice-ktbup_0.webp"
+],
+"hook": "رياضة وأنت قاعد؟ آه، ممكن! حرّك رجليك ويديك من الصالون",
+"description": "بيدال رياضي للتمارين المنزلية، يشتغل برجليك ويديك وأنت قاعد",
+"category": "home",
+"profile": "std",
+"sort": 70
+},
+{
+"slug": "compresseur-toyota",
+"name": "منفاخ هوائي محمول TOYOTA",
+"sheet": "Compresseur TOYOTA  منفاخ هوائي محمول",
+"sku": "CTO",
+"price": 2990,
+"old": null,
+"offers": [],
+"sizes": [],
+"images": [
+"https://image.cdnfoorweb.com/products/main/fcff4039-4c74-410d-a743-77f9c1117e09-product_compresseur-2_main.webp",
+"https://image.cdnfoorweb.com/products/gallery/e7c5344a-01b7-4eba-9b31-0476c37b131c-product_compresseur-2_0.webp",
+"https://image.cdnfoorweb.com/products/gallery/c3e36f9b-15aa-4fe2-87a8-b51247f207d3-product_compresseur-2_1.webp",
+"https://image.cdnfoorweb.com/products/gallery/a236a51d-0651-48ae-9f9e-0b993cf31f59-product_compresseur-2_2.webp",
+"https://image.cdnfoorweb.com/products/gallery/258cfbe4-aff9-4374-ae93-6efee635933c-product_compresseur-2_3.webp",
+"https://image.cdnfoorweb.com/products/gallery/ae6ffd40-fd87-40f9-83be-612f3681b7d3-product_compresseur-2_4.webp"
+],
+"hook": "العجلة نقصت في الطريق؟ انفخها وحدك في دقائق وبلا ما تحوّس على كومبريسور",
+"description": "منفاخ هوائي محمول 12V: نفخ وتفريغ، مؤشر ضغط، رؤوس متعددة وحقيبة قماشية",
+"category": "car",
+"profile": "std",
+"sort": 80
+},
+{
+"slug": "compresseur-double-kit",
+"name": "كومبريسور مزدوج + أدوات تصليح العجلات",
+"sheet": " مضخة هواء مزدوجة الأسطوانة مع أدوات التصليح",
+"sku": "CPR",
+"price": 6500,
+"old": null,
+"offers": [],
+"sizes": [],
+"images": [
+"https://foorweb-backend.sfo3.digitaloceanspaces.com/17546675058061754667502309-497067174_1232090382259116_4422585245230049137_n.jpg",
+"https://foorweb-backend.sfo3.digitaloceanspaces.com/17546674890151754667484146-495586192_1232090362259118_5545016408009630048_n.jpg",
+"https://foorweb-backend.sfo3.digitaloceanspaces.com/17546675018381754667498364-495373586_1232090375592450_4863087626091813860_n.jpg",
+"https://foorweb-backend.sfo3.digitaloceanspaces.com/17546674978901754667494375-495933457_1232090235592464_2895588929431348331_n.jpg"
+],
+"hook": "العجلة تثقبت في الطريق؟ سدّ الثقب وانفخها وحدك بلا ما تحوّس على فيلكانيزور",
+"description": "كومبريسور مزدوج المكبس حتى 150 PSI مع حقيبة صلبة وطقم كامل لسد ثقب العجلة",
+"category": "car",
+"profile": "std",
+"sort": 90
+},
+{
+"slug": "housse-orthopedique",
+"name": "غلاف مقعد السيارة أورطوبيديك",
+"sheet": "غلاف مقعد السيارة أورطوبيديك عالي الجودة",
+"sku": "HAM",
+"price": 2300,
+"old": null,
+"offers": [],
+"sizes": [],
+"images": [
+"https://foorweb-backend.sfo3.digitaloceanspaces.com/17769430102121776943006768-photo_6003302057546288173_y.jpg",
+"https://foorweb-backend.sfo3.digitaloceanspaces.com/17769430146091776943011272-photo_6003302057546288171_y.jpg",
+"https://foorweb-backend.sfo3.digitaloceanspaces.com/17769430190331776943015703-photo_6003302057546288172_y.jpg",
+"https://foorweb-backend.sfo3.digitaloceanspaces.com/17769430233111776943020041-photo_6003302057546288170_y.jpg",
+"https://foorweb-backend.sfo3.digitaloceanspaces.com/17769430274331776943024193-photo_6003302057546288174_w.jpg",
+"https://foorweb-backend.sfo3.digitaloceanspaces.com/17769430316671776943028389-photo_6003302057546288176_w.jpg",
+"https://foorweb-backend.sfo3.digitaloceanspaces.com/17769430358511776943032589-photo_6003302057546288175_w.jpg"
+],
+"hook": "الطريق طويلة والضهر يوجعك؟ سوق براحتك كل يوم",
+"description": "غلاف مقعد السيارة أورطوبيديك: راحة ونعومة، يقلل تعب الجلوس، سهل التركيب ويناسب جميع السيارات. 5 ألوان",
+"category": "car",
+"profile": "std",
+"sort": 100
+},
+{
+"slug": "kit-urgence",
+"name": "حقيبة الطوارئ للسيارة",
+"sheet": "Kit d'urgence multifonctionnel  - حقيبة الطوارئ المتكاملة متعددة الإستعمالات متوافقة مع كل السيارات",
+"sku": "TTT",
+"price": 11900,
+"old": null,
+"offers": [],
+"sizes": [],
+"images": [
+"https://image.cdnfoorweb.com/products/main/6126462e-9591-4868-92de-050aea2a1701-product_Kitd-urgence_main.webp"
+],
+"hook": "الباطري حبسات في أسوأ وقت؟ شعّل سيارتك وحدك بلا ما تستنى حتى واحد",
+"description": "حقيبة طوارئ السيارة: بوستر تشغيل، كمبريسور للعجلات وباور بانك",
+"category": "car",
+"profile": "std",
+"sort": 110
+},
+{
+"slug": "beetro145",
+"name": "بوستر BEETRO 3 في 1",
+"sheet": "استمتع ببطارية قوية مع كل المزايا! Beetro145",
+"sku": "BOO-73436-26N4H",
+"price": 11400,
+"old": null,
+"offers": [],
+"sizes": [],
+"images": [
+"https://foorweb-backend.sfo3.digitaloceanspaces.com/1794871673690batteries-booster-2000a-power-bank-21800-mah-et-compresseur--26n4h.png",
+"https://image.cdnfoorweb.com/products/main/b7c54f01-90b2-4982-96cb-9982a4caa5d4-product_batteries-booster-2000a-power-bank-21800-mah-et-compresseur--26n4h_main.webp",
+"https://image.cdnfoorweb.com/products/gallery/c47d42da-635c-4c63-8e5f-3ecbbdd13c1c-product_batteries-booster-2000a-power-bank-21800-mah-et-compresseur--26n4h_0.webp"
+],
+"hook": "الباطري حبسات في أسوأ وقت؟ شعّل سيارتك وحدك بلا ما تستنى حتى واحد",
+"description": "BEETRO 3 في 1: بوستر 2000A لتشغيل السيارة، باور بانك 21800mAh ومنفاخ هواء مدمج للعجلات",
+"category": "car",
+"profile": "std",
+"sort": 120
+},
+{
+"slug": "compresseur-double-piston",
+"name": "كومبريسور مزدوج المكبس 150 PSI",
+"sheet": "compresseur double piston  مضخة هواء  القوي ينفخ الإطارات السيارة",
+"sku": "Compresseur22Cylindres",
+"price": 5900,
+"old": null,
+"offers": [],
+"sizes": [],
+"images": [
+"https://image.cdnfoorweb.com/products/main/34c6212f-bff7-4c08-95ac-dd26166d0a8c-product_COMPRISSEUR2CYLINDRES_main.webp",
+"https://foorweb-backend.sfo3.digitaloceanspaces.com/17546675097681754667506289-495548727_1232090385592449_4658946846342323517_n.jpg",
+"https://foorweb-backend.sfo3.digitaloceanspaces.com/17546674937891754667490254-497707977_1232090238925797_1187145158709953511_n.jpg"
+],
+"hook": "محرّكين، يعني نفخ أسرع وضغط أقوى، حتى للعجلات الكبار",
+"description": null,
+"category": "car",
+"profile": "std",
+"sort": 130
+},
+{
+"slug": "organise",
+"name": "منظم فجوة المقاعد الذكي",
+"sheet": null,
+"sku": "TTT",
+"price": 1600,
+"old": null,
+"offers": [
+{
+"qty": 2,
+"price": 2000,
+"title": "قطعتين"
+}
+],
+"sizes": [],
+"images": [
+"https://image.cdnfoorweb.com/products/main/f86c2dff-9fcf-4a2d-8f3b-23e9b645adb2-product_Organise_main.webp",
+"https://image.cdnfoorweb.com/products/editor/1af1f455-c741-4ea8-b1d1-7464c2f04c10-texteditor_Organise_0.webp",
+"https://image.cdnfoorweb.com/products/editor/0e63f332-8213-4cb8-83c1-55a345b71cf9-texteditor_Organise_1.webp"
+],
+"hook": "يمنع سقوط الهاتف والمفاتيح بين المقاعد",
+"description": null,
+"category": "car",
+"profile": "std",
+"sort": 140
+},
+{
+"slug": "pedal-cover",
+"name": "غطاء دواسات السيارات",
+"sheet": null,
+"sku": "CPA",
+"price": 1590,
+"old": null,
+"offers": [],
+"sizes": [],
+"images": [
+"https://image.cdnfoorweb.com/products/main/f4966936-f2be-44de-9380-943d352513d3-product_CouvertPedal_main.webp",
+"https://image.cdnfoorweb.com/products/editor/5634ba1e-a8d5-48ae-b4ae-3bab4480266e-texteditor_CouvertPedal_0.webp",
+"https://image.cdnfoorweb.com/products/editor/bc265143-cd56-4146-87cc-79b2196354f7-texteditor_CouvertPedal_1.webp"
+],
+"hook": null,
+"description": null,
+"category": "car",
+"profile": "std",
+"sort": 150
+},
+{
+"slug": "belt",
+"name": "موسع حزام الأمان (قطعتين)",
+"sheet": "موسع حزام الأمان السيارة (قطعتين)",
+"sku": "TTT",
+"price": 1400,
+"old": null,
+"offers": [
+{
+"qty": 2,
+"price": 2200,
+"title": "4 قطع"
+},
+{
+"qty": 3,
+"price": 2600,
+"title": "6 قطع"
+}
+],
+"sizes": [],
+"images": [
+"https://image.cdnfoorweb.com/products/main/a86b6cf6-2290-4f98-a4d6-7e88cefb1415-product_CAM_main.webp",
+"https://image.cdnfoorweb.com/products/editor/1e8367b4-1fd6-4ed1-9524-2475b7d542d3-texteditor_CAM_0.webp",
+"https://image.cdnfoorweb.com/products/editor/0f9aa007-bf26-47b2-b4ab-3f3fa20057d3-texteditor_CAM_1.webp",
+"https://image.cdnfoorweb.com/products/editor/62df8c80-255e-4adf-8db1-272874133780-texteditor_CAM_2.webp"
+],
+"hook": null,
+"description": null,
+"category": "car",
+"profile": "std",
+"sort": 160
+},
+{
+"slug": "beetro191",
+"name": "جهاز BEETRO BE0191",
+"sheet": null,
+"sku": "BEE-52843-X7XM5",
+"price": 10900,
+"old": null,
+"offers": [],
+"sizes": [],
+"images": [
+"https://image.cdnfoorweb.com/products/main/23206568-8504-40f0-a4b4-4c719db9ed3d-product_beetro191_main.webp"
+],
+"hook": null,
+"description": null,
+"category": "car",
+"profile": "std",
+"sort": 170
+},
+{
+"slug": "beetro170",
+"name": "جهاز BEETRO BE0170",
+"sheet": null,
+"sku": "BEE-49668-ESDLE",
+"price": 14600,
+"old": null,
+"offers": [],
+"sizes": [],
+"images": [
+"https://image.cdnfoorweb.com/products/main/8e79ec95-80df-4999-859d-dd6b3d849509-product_appareil-beetro-be0170-esdle_main.webp"
+],
+"hook": null,
+"description": null,
+"category": "car",
+"profile": "std",
+"sort": 180
+},
+{
+"slug": "support-tel",
+"name": "حامل هاتف السيارة",
+"sheet": null,
+"sku": "STT",
+"price": 1900,
+"old": null,
+"offers": [],
+"sizes": [],
+"images": [
+"https://image.cdnfoorweb.com/products/main/8ce8bec8-091c-47ba-aa0a-f5a49772f19c-product_Support-telephonique_main.webp",
+"https://image.cdnfoorweb.com/products/editor/5dff522f-930a-4cf9-9565-7c765bc4ad8d-texteditor_Support-telephonique_0.webp",
+"https://image.cdnfoorweb.com/products/editor/faaa8d21-a7f9-45cb-9a3c-8c7f9086bc10-texteditor_Support-telephonique_1.webp",
+"https://image.cdnfoorweb.com/products/editor/c729f26e-8ff0-4a93-ba7a-db28b622b519-texteditor_Support-telephonique_2.webp"
+],
+"hook": null,
+"description": null,
+"category": "car",
+"profile": "std",
+"sort": 190
+},
+{
+"slug": "protecteur-porte",
+"name": "واقي أسفل باب السيارة",
+"sheet": "Protecteur bas de caisse de porte de voiture",
+"sku": "PBC",
+"price": 1490,
+"old": null,
+"offers": [],
+"sizes": [],
+"images": [
+"https://image.cdnfoorweb.com/products/main/d3fafcd4-80e0-48d0-9999-4e9a77716d11-product_Protecteurbasdecaisse_main.webp"
+],
+"hook": null,
+"description": null,
+"category": "car",
+"profile": "std",
+"sort": 200
+},
+{
+"slug": "honest",
+"name": "منفاخ هواء قوي Honest Plus",
+"sheet": "منفاخ هواء قوي من العلامة Honest Plus",
+"sku": "CMP",
+"price": 11700,
+"old": null,
+"offers": [],
+"sizes": [],
+"images": [
+"https://4oey1j8tyx.ufs.sh/f/rbKe0tEW4UNkvsSxxmpYfrSmzyPQET8j1Zq6JLAOki90UGbw",
+"https://foorweb-backend.sfo3.digitaloceanspaces.com/17480226228651748022618050-IMG_20250523_182801_388.jpg"
+],
+"hook": null,
+"description": null,
+"category": "car",
+"profile": "std",
+"sort": 210
+},
+{
+"slug": "black-shoe",
+"name": "سبّاط كحل شتوي",
+"sheet": "سباط كحل شتوي",
+"sku": "BlackShoe",
+"price": 2900,
+"old": null,
+"offers": [],
+"sizes": [
+"39",
+"40",
+"41",
+"42",
+"43",
+"44"
+],
+"images": [
+"https://superqualite-black-shoe.vercel.app/img/hero.webp",
+"https://superqualite-black-shoe.vercel.app/img/worn.webp",
+"https://superqualite-black-shoe.vercel.app/img/side.webp",
+"https://superqualite-black-shoe.vercel.app/img/sole.webp"
+],
+"hook": "سبّاط كحل شتوي بـ 2900 دج",
+"description": "سبّاط كحل شتوي بـ 2900 دج، المقاسات من 39 إلى 44",
+"category": "shoes",
+"profile": "std",
+"sort": 220
+},
+{
+"slug": "tn-cataphote",
+"name": "TN Cataphote",
+"sheet": "Tn Cataphote - مقاس 41",
+"sku": "Secondone",
+"price": 8900,
+"old": 10900,
+"offers": [],
+"sizes": [
+"41"
+],
+"images": [
+"https://image.cdnfoorweb.com/products/main/4ac88e81-5863-4247-80c8-2a7ff7a9194d-product_tn-cataphote-qktmv_main.webp",
+"https://image.cdnfoorweb.com/products/gallery/8b69451f-751e-4620-bee2-793f4a4cda61-product_tn-cataphote-qktmv_0.webp"
+],
+"hook": "عرض خاص لأصحاب المقاس 41",
+"description": null,
+"category": "shoes",
+"profile": "std",
+"sort": 230
+},
+{
+"slug": "tn-airfinition-blue",
+"name": "TN Airfinition 2025 Bleu",
+"sheet": null,
+"sku": "TNNikeAirFinition2025",
+"price": 5300,
+"old": 8500,
+"offers": [],
+"sizes": [
+"40"
+],
+"images": [
+"https://image.cdnfoorweb.com/products/main/c2547746-0ebc-4049-9e8e-b49b0b2b8586-product_TNNikeAirFinition2025_main.webp",
+"https://image.cdnfoorweb.com/products/gallery/eb8292d9-b34b-4193-9bd7-beb9b40c24a5-product_TNNikeAirFinition2025_0.webp",
+"https://image.cdnfoorweb.com/products/gallery/fcea94d1-3575-4d7d-b0f1-5097061f606e-product_TNNikeAirFinition2025_1.webp",
+"https://image.cdnfoorweb.com/products/gallery/b63048bc-76a9-4ba9-9329-9d7e5d3aeecc-product_TNNikeAirFinition2025_2.webp",
+"https://image.cdnfoorweb.com/products/gallery/acc6547c-e51d-4f68-9b1b-7265a862ede2-product_TNNikeAirFinition2025_3.webp"
+],
+"hook": "آخر القطع — قطع محدودة",
+"description": null,
+"category": "shoes",
+"profile": "hn",
+"sort": 240
+},
+{
+"slug": "tn-gold-air",
+"name": "TN Gold Air Anniversaire",
+"sheet": null,
+"sku": "TnGoldair",
+"price": 5990,
+"old": 9500,
+"offers": [],
+"sizes": [
+"36",
+"41"
+],
+"images": [
+"https://image.cdnfoorweb.com/products/main/f714d798-f72c-4105-b4fb-9792521776c6-product_TnGoldair_main.webp",
+"https://image.cdnfoorweb.com/products/gallery/6dbabeca-915c-4a61-b904-b606ff4592d4-product_TnGoldair_0.webp",
+"https://image.cdnfoorweb.com/products/gallery/04610c37-47cc-4760-b35b-5bb15e4415fe-product_TnGoldair_1.webp",
+"https://image.cdnfoorweb.com/products/gallery/b82d8268-3028-44fc-9f99-6d039ad72089-product_TnGoldair_2.webp",
+"https://image.cdnfoorweb.com/products/gallery/1125ff48-f1e6-4dd3-8be7-54079699a0eb-product_TnGoldair_3.webp"
+],
+"hook": "آخر القطع — قطع محدودة",
+"description": null,
+"category": "shoes",
+"profile": "hn",
+"sort": 250
+},
+{
+"slug": "tn-check",
+"name": "TN Burberry",
+"sheet": null,
+"sku": "BuRBERRY",
+"price": 8900,
+"old": 9800,
+"offers": [],
+"sizes": [
+"40",
+"42"
+],
+"images": [
+"https://image.cdnfoorweb.com/products/main/deef4b50-fc57-4904-a84d-daab2ee79de5-product_BuRBERRY_main.webp",
+"https://image.cdnfoorweb.com/products/gallery/d2cf132f-fef8-4c36-ae19-7911abec6266-product_BuRBERRY_0.webp",
+"https://image.cdnfoorweb.com/products/gallery/6b1664c0-659a-42cc-b6bb-432782a7404d-product_BuRBERRY_1.webp",
+"https://image.cdnfoorweb.com/products/gallery/bd758aad-9c7e-49e2-ad57-c3222b941ce0-product_BuRBERRY_2.webp",
+"https://image.cdnfoorweb.com/products/gallery/b5203332-cf7f-4b40-928a-4c79565e5c58-product_BuRBERRY_3.webp"
+],
+"hook": "آخر القطع — قطع محدودة",
+"description": null,
+"category": "shoes",
+"profile": "hn",
+"sort": 260
+},
+{
+"slug": "tn-shark",
+"name": "TN Shark 🦈",
+"sheet": null,
+"sku": "leShark",
+"price": 5990,
+"old": 10900,
+"offers": [],
+"sizes": [
+"39",
+"40"
+],
+"images": [
+"https://image.cdnfoorweb.com/products/main/186a2f5e-cce4-4cd8-a87b-11ef64d885b3-product_leShark_main.webp",
+"https://image.cdnfoorweb.com/products/gallery/d22e96ad-b4b0-4f4e-b260-d3a1be5b4f1f-product_leShark_0.webp"
+],
+"hook": "آخر القطع — قطع محدودة",
+"description": null,
+"category": "shoes",
+"profile": "hn",
+"sort": 270
+},
+{
+"slug": "tn-goat",
+"name": "TN Goat 🐐",
+"sheet": null,
+"sku": "TnGoat",
+"price": 8900,
+"old": null,
+"offers": [],
+"sizes": [
+"44"
+],
+"images": [
+"https://image.cdnfoorweb.com/products/main/13d0cc6a-51a8-465e-9f97-f20d2d79ccee-product_TnGoat_main.webp",
+"https://image.cdnfoorweb.com/products/gallery/4d9d34cb-277a-418c-bfdd-9afc891751d7-product_TnGoat_0.webp"
+],
+"hook": "آخر القطع — قطع محدودة",
+"description": null,
+"category": "shoes",
+"profile": "hn",
+"sort": 280
+},
+{
+"slug": "tn-mouloudia",
+"name": "TN Mouloudia",
+"sheet": null,
+"sku": "tnmouloudia",
+"price": 9900,
+"old": null,
+"offers": [],
+"sizes": [
+"39",
+"40",
+"41",
+"42",
+"43"
+],
+"images": [
+"https://image.cdnfoorweb.com/products/main/33622094-09ad-4d10-8ea1-bb38452d1bee-product_tnmouloudia_main.webp",
+"https://image.cdnfoorweb.com/products/gallery/16503146-d656-48ed-94a3-5a368bddf3d3-product_tnmouloudia_0.webp",
+"https://image.cdnfoorweb.com/products/gallery/d043af02-eeef-4947-9c88-61ad239e639f-product_tnmouloudia_1.webp",
+"https://image.cdnfoorweb.com/products/gallery/f9cef22d-5c9a-4ede-aac1-e4c2f7ec6b72-product_tnmouloudia_2.webp",
+"https://image.cdnfoorweb.com/products/gallery/e57a7110-899d-4fc5-808e-d213a3170f16-product_tnmouloudia_3.webp",
+"https://image.cdnfoorweb.com/products/gallery/a9bdfd06-8e50-44db-b11c-6c9e7af77618-product_tnmouloudia_4.webp"
+],
+"hook": "آخر القطع — قطع محدودة",
+"description": null,
+"category": "shoes",
+"profile": "hn",
+"sort": 290
+},
+{
+"slug": "tn-pink",
+"name": "TN Airfinition 2025 Pink",
+"sheet": null,
+"sku": "TnPink",
+"price": 5600,
+"old": 9700,
+"offers": [],
+"sizes": [
+"39",
+"41",
+"42"
+],
+"images": [
+"https://image.cdnfoorweb.com/products/main/34ae5138-b1e1-4bb9-95ef-6788306bf33d-product_TnPink_main.webp",
+"https://image.cdnfoorweb.com/products/gallery/0a732de2-abd0-43e9-bdfa-e8e9da9d3ef3-product_TnPink_0.webp",
+"https://image.cdnfoorweb.com/products/gallery/a1243f7b-d04f-4786-aa95-539c7c4377f4-product_TnPink_1.webp",
+"https://image.cdnfoorweb.com/products/gallery/bcb410ce-a820-4fae-8619-02ffc81db09c-product_TnPink_2.webp",
+"https://image.cdnfoorweb.com/products/gallery/47eabb1f-cec1-4cc3-b865-74be946574ea-product_TnPink_3.webp",
+"https://image.cdnfoorweb.com/products/gallery/94ca0382-b50a-441c-a8d0-a8175c5431a4-product_TnPink_4.webp"
+],
+"hook": "آخر القطع — قطع محدودة",
+"description": null,
+"category": "shoes",
+"profile": "hn",
+"sort": 300
+},
+{
+"slug": "tn-paris",
+"name": "TN Paris",
+"sheet": null,
+"sku": "0560",
+"price": 6500,
+"old": 9500,
+"offers": [],
+"sizes": [
+"40",
+"41"
+],
+"images": [
+"https://image.cdnfoorweb.com/products/main/be8e01b5-226a-47d9-bc97-775445c6d792-product_0560_main.webp",
+"https://image.cdnfoorweb.com/products/gallery/b233cc5a-b074-4658-aefc-c6228b6e7f28-product_0560_0.webp",
+"https://image.cdnfoorweb.com/products/gallery/892aced5-564a-45a3-b5c9-7382e083050e-product_0560_1.webp",
+"https://image.cdnfoorweb.com/products/gallery/2166ab14-cc43-4491-89c6-8142aec25c0f-product_0560_2.webp",
+"https://image.cdnfoorweb.com/products/gallery/48bb01ba-8573-4b47-a93e-a5a9a0a1ea0b-product_0560_3.webp"
+],
+"hook": "آخر القطع — قطع محدودة",
+"description": null,
+"category": "shoes",
+"profile": "hn",
+"sort": 310
+},
+{
+"slug": "tn-marron",
+"name": "TN Marron",
+"sheet": null,
+"sku": "065",
+"price": 8800,
+"old": 14300,
+"offers": [],
+"sizes": [
+"41",
+"43"
+],
+"images": [
+"https://image.cdnfoorweb.com/products/main/313ceeeb-c5f5-4bde-9feb-5a8fbcdc112d-product_065_main.webp",
+"https://image.cdnfoorweb.com/products/gallery/bbdf5cc2-c416-46c0-b482-bd4406414c4d-product_065_0.webp",
+"https://image.cdnfoorweb.com/products/gallery/3ff877a0-c37c-45ec-ac2f-fbfd2f50d757-product_065_1.webp",
+"https://image.cdnfoorweb.com/products/gallery/77a80b5f-5f2b-4f87-86ff-20d2fe85b99e-product_065_2.webp",
+"https://image.cdnfoorweb.com/products/gallery/8c7f2d95-c1b7-420c-bb39-f7c7ceda19bc-product_065_3.webp",
+"https://image.cdnfoorweb.com/products/gallery/87abab28-2e72-4434-8c03-5ae7eb66971b-product_065_4.webp"
+],
+"hook": "آخر القطع — قطع محدودة",
+"description": null,
+"category": "shoes",
+"profile": "hn",
+"sort": 320
+},
+{
+"slug": "tn-lisboa",
+"name": "TN Lisboa",
+"sheet": null,
+"sku": "090",
+"price": 9500,
+"old": 14500,
+"offers": [],
+"sizes": [
+"42"
+],
+"images": [
+"https://image.cdnfoorweb.com/products/main/1396f7cd-dd18-4c37-976e-2cbd146168f9-product_090_main.webp",
+"https://image.cdnfoorweb.com/products/gallery/1a679d4c-e19f-4032-b850-39b1950e999d-product_090_0.webp",
+"https://image.cdnfoorweb.com/products/gallery/5ac20cdf-572b-4f6b-8d04-9f395b09ecd3-product_090_1.webp",
+"https://image.cdnfoorweb.com/products/gallery/eb57478a-a128-4f1b-98d4-0cecf143a2c0-product_090_2.webp",
+"https://image.cdnfoorweb.com/products/gallery/315167c4-6f25-4f92-b8b1-ced428679463-product_090_3.webp",
+"https://image.cdnfoorweb.com/products/gallery/cc14f490-4079-491b-9902-eb5b5b256d28-product_090_4.webp"
+],
+"hook": "آخر القطع — قطع محدودة",
+"description": null,
+"category": "shoes",
+"profile": "hn",
+"sort": 330
+},
+{
+"slug": "tn-freedon",
+"name": "TN Freedon",
+"sheet": null,
+"sku": "0750",
+"price": 8500,
+"old": 13500,
+"offers": [],
+"sizes": [
+"41"
+],
+"images": [
+"https://image.cdnfoorweb.com/products/main/bc3c88c8-bf9d-4be9-925d-e7062bc2d31e-product_0750_main.webp",
+"https://image.cdnfoorweb.com/products/gallery/71b2f0db-1ade-4bd5-b00e-d7c19bedb202-product_0750_0.webp",
+"https://image.cdnfoorweb.com/products/gallery/dca96adf-629d-4023-b2a1-7faf0c649463-product_0750_1.webp",
+"https://image.cdnfoorweb.com/products/gallery/57c0aea2-a9e4-4770-8b36-7641636a63c9-product_0750_2.webp",
+"https://image.cdnfoorweb.com/products/gallery/3309f8ce-3b77-4aa3-b1ab-28264f8a087c-product_0750_3.webp",
+"https://image.cdnfoorweb.com/products/gallery/fa9fa70e-aac3-4fc5-9265-28121b7cc7b2-product_0750_4.webp"
+],
+"hook": "آخر القطع — قطع محدودة",
+"description": null,
+"category": "shoes",
+"profile": "hn",
+"sort": 340
+}
+]
