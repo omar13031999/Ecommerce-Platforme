@@ -1,0 +1,358 @@
+.store {
+  min-height: 100vh;
+  background: #f5f7f6;
+  color: #172d29;
+  color-scheme: light;
+  font-family: var(--font-arabic), var(--font-sans);
+}
+
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  color: #fff;
+  background: #102d28;
+  box-shadow: 0 2px 14px #102d281a;
+}
+
+.headerInner {
+  max-width: 1280px;
+  margin-inline: auto;
+  min-height: 64px;
+  padding: 10px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: -.02em;
+  transition: color .2s ease;
+}
+
+.brandMark {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border-radius: 12px;
+  background: #d4f4e4;
+  color: #125642;
+}
+
+.payment {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid #ffffff24;
+  border-radius: 999px;
+  padding: 7px 12px;
+  color: #e6f6ee;
+  font-size: 12px;
+  line-height: 1.5;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.catalog {
+  max-width: 1280px;
+  margin-inline: auto;
+  padding: 20px 24px 32px;
+}
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px;
+  padding: 30px 32px;
+  border-radius: 23px;
+  background: radial-gradient(ellipse at 0% 100%, #29a78b66, transparent 53%),
+    linear-gradient(125deg, #0c6957, #104c42 48%, #15352e);
+  color: white;
+}
+.hero::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset-inline-end: -100px;
+  top: -170px;
+  width: 360px;
+  height: 360px;
+  border: 1px solid #ffffff19;
+  border-radius: 50%;
+  box-shadow: 0 0 0 32px #ffffff0b, 0 0 0 64px #ffffff09;
+  pointer-events: none;
+}
+.heroTitle {
+  margin: 0;
+  font-size: clamp(24px, 3vw, 36px);
+  font-weight: 900;
+  letter-spacing: -.035em;
+  line-height: 1.45;
+}
+.heroDescription {
+  color: #d3ece5;
+  font-size: 14px;
+  margin-top: 6px;
+  line-height: 1.7;
+}
+.benefits {
+  display: flex;
+  flex: none;
+  gap: 10px;
+}
+.benefit {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 14px;
+  border: 1px solid #ffffff24;
+  border-radius: 14px;
+  background: #ffffff0c;
+  color: #f4fcf9;
+  font-size: 13px;
+  font-weight: 700;
+}
+.benefitIcon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #d4f4e4;
+  color: #125642;
+}
+
+.catalogBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-block: 25px 16px;
+}
+.sectionTitle {
+  font-size: 21px;
+  line-height: 1.5;
+  font-weight: 900;
+}
+.count {
+  color: #687972;
+  font-size: 12px;
+  margin-top: 2px;
+}
+.chips {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 4px 2px 6px;
+  scrollbar-width: none;
+  max-width: 100%;
+}
+.chips::-webkit-scrollbar { display: none; }
+.chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 8px 17px;
+  border-radius: 999px;
+  border: 1px solid #dfe7e2;
+  background: white;
+  color: #41554d;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 700;
+  transition: background .2s ease, border-color .2s ease, color .2s ease, box-shadow .2s ease;
+}
+.activeChip {
+  color: white;
+  background: #0e7c66;
+  border-color: #0e7c66;
+  box-shadow: 0 3px 9px #0e7c6629;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #e0e9e4;
+  border-radius: 20px;
+  color: #172d29;
+  background: #fff;
+  box-shadow: 0 3px 12px #163b2b08;
+  transition: transform .24s ease, border-color .24s ease, box-shadow .24s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.imageFrame {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1;
+  background: #eef2ef;
+}
+.image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform .45s cubic-bezier(.2,.65,.3,1);
+}
+.discount {
+  position: absolute;
+  inset-inline-start: 11px;
+  top: 11px;
+  padding: 5px 10px;
+  background: #bb431f;
+  color: white;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.35;
+  border-radius: 9px;
+  box-shadow: 0 3px 10px #172d2926;
+}
+.cardBody {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 9px;
+  padding: 15px 15px 14px;
+}
+.name {
+  min-height: 2.7em;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  transition: color .2s ease;
+}
+.priceRow {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 3px 8px;
+  margin-top: auto;
+  font-variant-numeric: tabular-nums;
+}
+.price {
+  display: inline-block;
+  color: #09644e;
+  font-size: 21px;
+  font-weight: 900;
+  line-height: 1.25;
+  white-space: nowrap;
+  transform-origin: right center;
+  transition: color .22s ease, transform .22s ease;
+}
+.oldPrice {
+  color: #6d7c76;
+  font-size: 12px;
+  text-decoration: line-through;
+  white-space: nowrap;
+}
+.cta {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  margin-top: 3px;
+  padding: 8px 10px;
+  border-radius: 11px;
+  background: #0e7c66;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.4;
+  box-shadow: 0 2px 6px #0e7c661a;
+  transition: background .24s ease, box-shadow .24s ease;
+}
+.ctaArrow { flex: none; transition: transform .24s ease; }
+
+@media (hover: hover) and (pointer: fine) {
+  .brand:hover { color: #c4f0dc; }
+  .chip:not(.activeChip):hover { color: #09644e; background: #e9f6ef; border-color: #9bd0b8; }
+  .card:hover {
+    border-color: #95c8b6;
+    transform: translateY(-5px);
+    box-shadow: 0 12px 28px #153b2921;
+  }
+  .card:hover .image { transform: scale(1.065); }
+  .card:hover .name { color: #0e7c66; }
+  .name:hover { text-decoration: underline; text-underline-offset: 4px; }
+  .card:hover .price { color: #0b8c6c; }
+  .price:hover { transform: scale(1.07); }
+  .card:hover .cta { background: #095b4a; box-shadow: 0 5px 12px #0e7c662b; }
+  .card:hover .ctaArrow { transform: translateX(-3px); }
+}
+.card:active { transform: scale(.985); }
+.card:focus-visible, .chip:focus-visible, .brand:focus-visible {
+  outline: 3px solid #169c78;
+  outline-offset: 3px;
+}
+.card:focus-visible .name { color: #0e7c66; }
+.card:focus-visible .cta { background: #095b4a; }
+
+.empty {
+  border: 1px solid #e0e9e4;
+  border-radius: 20px;
+  background: #fff;
+  padding: 38px 16px;
+  color: #687972;
+  text-align: center;
+}
+
+@media (max-width: 1023px) {
+  .grid { grid-template-columns: repeat(3, minmax(0,1fr)); gap: 14px; }
+  .hero { flex-wrap: wrap; gap: 16px; }
+  .catalogBar { flex-wrap: wrap; gap: 8px; }
+}
+@media (max-width: 639px) {
+  .headerInner { min-height: 58px; padding: 9px 14px; }
+  .brand { font-size: 19px; gap: 7px; }
+  .brandMark { width: 33px; height: 33px; border-radius: 10px; }
+  .payment { font-size: 11px; padding: 6px 8px; gap: 4px; }
+  .catalog { padding: 12px 12px 22px; }
+  .hero { padding: 19px 15px; border-radius: 17px; gap: 14px; }
+  .heroTitle { font-size: 25px; }
+  .heroDescription { font-size: 12px; margin-top: 3px; }
+  .benefits { width: 100%; gap: 7px; }
+  .benefit { flex: 1; gap: 6px; padding: 7px 8px; font-size: 10.5px; border-radius: 11px; }
+  .benefitIcon { width: 25px; height: 25px; border-radius: 7px; }
+  .benefitIcon svg { width: 15px; height: 15px; }
+  .catalogBar { margin-block: 17px 9px; gap: 6px; }
+  .sectionTitle { font-size: 18px; }
+  .count { font-size: 11px; }
+  .chip { min-height: 39px; padding: 7px 13px; font-size: 12px; }
+  .chips { width: 100%; }
+  .grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
+  .card { border-radius: 15px; }
+  .cardBody { padding: 10px 9px 9px; gap: 7px; }
+  .name { font-size: 13.5px; }
+  .price { font-size: 16px; }
+  .oldPrice { font-size: 10.5px; }
+  .discount { top: 8px; inset-inline-start: 8px; padding: 4px 7px; font-size: 10.5px; border-radius: 7px; }
+  .cta { min-height: 37px; padding: 7px 4px; border-radius: 9px; font-size: 12.5px; gap: 5px; }
+  .ctaArrow { width: 14px; height: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brand, .chip, .card, .image, .name, .price, .cta, .ctaArrow { transition: none; }
+  .card:hover, .card:active, .card:hover .image, .price:hover, .card:hover .ctaArrow { transform: none; }
+}

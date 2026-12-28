@@ -28,7 +28,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const more = s.products.filter((x) => x.category === p.category && x.slug !== p.slug).slice(0, 4);
   const rates = s.rates[p.profile] ?? {};
   return (
-    <>
+    <div className="mx-auto max-w-[560px] px-3.5">
       <StorePixel ids={s.pixelIds} event={{ name: 'ViewContent', data: { content_ids: [p.slug], content_name: p.name, content_type: 'product', value: p.price, currency: 'DZD' } }} />
       <Link href="/store" className="mt-2.5 inline-block text-sm font-bold text-neutral-500">→ كل المنتجات</Link>
       <Gallery images={p.images} alt={p.name} />
@@ -53,6 +53,6 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           <div className="grid grid-cols-2 gap-2.5">{more.map((x) => <ProductCard key={x.slug} p={x} />)}</div>
         </section>
       ) : null}
-    </>
+    </div>
   );
 }
