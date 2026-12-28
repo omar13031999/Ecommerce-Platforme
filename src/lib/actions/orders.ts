@@ -36,7 +36,37 @@ export async function changeConfirmationStatus(input: { orderId: string; status:
       p_order_id: p.orderId, p_status: p.status, p_note: p.note ?? null, p_expected_version: version ?? null,
     });
     if (error) throw fromDbError(error);
+    // The call is over: the order goes back to the shared pool (if still open) for the others.
+    await supabase.rpc('release_shared_order', { p_order_id: p.orderId });
     return data as { version: number; redistributed_to: string | null };
+  });
+}
+
+/**
+ * Shared pool: holds the order for the confirmer who starts working on it (opening it, calling,
+ * WhatsApp, editing) for 10 minutes, so it disappears from the other confirmers' lists.
+ * Returns heldBy = the other confirmer's name when someone else is already on it.
+ */
+export async function holdOrder(input: { orderId: string }) {
+  return runAction(async () => {
+    await requireUser();
+    const id = uuid.parse(input.orderId);
+    const supabase = await createClient();
+    const { data, error } = await supabase.rpc('hold_shared_order', { p_order_id: id });
+    if (error) throw fromDbError(error);
+    const r = (data ?? { ok: true }) as { ok: boolean; held_by?: string };
+    return { ok: r.ok, heldBy: r.held_by ?? null };
+  });
+}
+
+/** Ends my hold on the order (leaving it without changing its status). */
+export async function releaseOrder(input: { orderId: string }) {
+  return runAction(async () => {
+    await requireUser();
+    const id = uuid.parse(input.orderId);
+    const supabase = await createClient();
+    const { error } = await supabase.rpc('release_shared_order', { p_order_id: id });
+    if (error) throw fromDbError(error);
   });
 }
 

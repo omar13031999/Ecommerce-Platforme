@@ -927,7 +927,8 @@
     "discount_too_high": "La remise dépasse le montant de la commande.",
     "product_not_found": "Produit introuvable ou archivé.",
     "invalid_postpone_date": "Date de rappel invalide (dans le futur, 6 mois maximum).",
-    "cancel_reason_required": "Motif d'annulation obligatoire : indiquez pourquoi le client a annulé."
+    "cancel_reason_required": "Motif d'annulation obligatoire : indiquez pourquoi le client a annulé.",
+    "held_by_other": "Une autre confirmatrice traite cette commande en ce moment."
   },
   "fields": {
     "customer_name": "nom du client",
@@ -986,7 +987,8 @@
     "sort_oldest": "Tri : plus anciennes d’abord",
     "sort_status": "Tri : nouvelles → pas de réponse 1, 2, 3…",
     "sort_status_desc": "Tri : pas de réponse 9, 8… → nouvelles",
-    "sort_updated": "Tri : dernière modification d’abord"
+    "sort_updated": "Tri : dernière modification d’abord",
+    "heldBy": "{name} traite cette commande en ce moment."
   },
   "activity": {
     "title": "Présence des confirmatrices",

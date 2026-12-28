@@ -68,7 +68,7 @@ describe('morningExpress', () => {
   });
 
   it('respects a custom time and stops 2 h after it', async () => {
-    state.providers[0].config.express_time = '10:30';
+    state.providers[0]!.config.express_time = '10:30';
     expect(await morningExpress(at(12, 31))).toEqual({});
     await morningExpress(at(10, 30));
     expect(submitOrders).toHaveBeenCalledTimes(1);

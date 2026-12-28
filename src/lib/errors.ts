@@ -19,7 +19,7 @@ export class AppError extends Error {
 /** Business error codes raised by our SQL functions (`raise exception '<code>'`). */
 const KNOWN_DB_CODES = new Set([
   'not_authenticated', 'forbidden', 'forbidden_target', 'forbidden_role', 'forbidden_permissions',
-  'order_not_found', 'not_assigned', 'stale_version', 'order_in_delivery', 'invalid_transition',
+  'order_not_found', 'not_assigned', 'held_by_other', 'stale_version', 'order_in_delivery', 'invalid_transition',
   'capacity_exceeded', 'agent_unavailable', 'unknown_permission', 'last_admin', 'cannot_modify_self',
   'user_not_found', 'order_not_confirmed', 'order_already_submitted', 'submission_in_progress',
   'missing_items', 'missing_external_id', 'invalid_phone', 'item_not_found', 'note_too_long', 'invalid_items', 'product_not_found', 'invalid_postpone_date', 'invalid_input', 'invalid_price', 'discount_too_high',
@@ -31,7 +31,7 @@ export function fromDbError(error: PgLikeError | null | undefined): AppError {
   if (!error) return new AppError('unknown');
   const msg = error.message ?? '';
   if (KNOWN_DB_CODES.has(msg)) {
-    return new AppError(msg, msg.startsWith('forbidden') || msg === 'not_assigned' ? 403 : 400);
+    return new AppError(msg, msg.startsWith('forbidden') || msg === 'not_assigned' || msg === 'held_by_other' ? 403 : 400);
   }
   if (error.code === '42501') return new AppError('forbidden', 403);
   if (error.code === '23505') return new AppError('duplicate', 409);

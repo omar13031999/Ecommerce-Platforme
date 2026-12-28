@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { OrderHold } from '@/components/app/order-hold';
 import { lastCancelReason } from '@/lib/domain/cancel-reason';
 import { ConfirmationWorkspace } from './workspace';
 import { notFound } from 'next/navigation';
@@ -100,6 +101,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
 
   return (
     <div className="grid gap-4">
+      {canWork && !session.can('orders.view_all') ? <OrderHold orderId={order.id} /> : null}
       <div className="flex flex-wrap items-center gap-3">
         <Link href="/orders" className="text-muted-foreground hover:text-foreground" aria-label={t('common.back')}><ArrowLeft className="size-5 rtl:rotate-180" /></Link>
         <h1 className="text-2xl font-semibold">#{order.reference}</h1>

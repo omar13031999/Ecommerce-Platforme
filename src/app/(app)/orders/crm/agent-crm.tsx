@@ -17,7 +17,7 @@ import { ParcelActions } from '@/components/app/parcel-actions';
 import { cn } from '@/lib/utils';
 import { formatDZD, formatDateTime, type AppLocale } from '@/lib/format';
 import { CONFIRMATION_STATUSES, nextNoAnswer, type ConfirmationStatus, type DeliveryStatus } from '@/lib/domain/statuses';
-import { changeConfirmationStatus, submitToDelivery, updateOrderCustomer, updateOrderItems } from '@/lib/actions/orders';
+import { changeConfirmationStatus, holdOrder, submitToDelivery, updateOrderCustomer, updateOrderItems } from '@/lib/actions/orders';
 import { crmChoices, crmStatusClass, normalizePhone, successRate, type PhoneHistory } from './crm-status';
 
 export type CrmItem = { id: string; product_id: string | null; product_name: string; quantity: number; unit_price: number };
@@ -122,7 +122,25 @@ function CrmLine({ row, catalog, wilayas, communes, carriers = [], history, dupl
   const [busy, setBusy] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
   const single = row.order_items.length <= 1;
-  const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((p) => ({ ...p, [k]: v }));
+  /**
+   * Shared pool: the line is held for this confirmer as soon as she works on it (call, WhatsApp,
+   * edit, status) so the others stop seeing it; renewed at most every 4 minutes (the hold lasts 10).
+   * Returns false when another confirmer is already on it (the line then leaves the list).
+   */
+  const heldAt = useRef(0);
+  async function hold(): Promise<boolean> {
+    if (!canWork || isManager || Date.now() - heldAt.current < 4 * 60_000) return true;
+    heldAt.current = Date.now();
+    const r = await holdOrder({ orderId: row.id });
+    if (r.ok && r.data && !r.data.ok) {
+      heldAt.current = 0;
+      toast.error(r.data.heldBy ? t('crm.heldBy', { name: r.data.heldBy }) : t('errors.held_by_other'));
+      router.refresh();
+      return false;
+    }
+    return true;
+  }
+  const set = <K extends keyof Draft>(k: K, v: Draft[K]) => { void hold(); setD((p) => ({ ...p, [k]: v })); };
 
   const customerDirty = (['customer_name', 'phone', 'address', 'wilaya_code', 'commune', 'delivery_type'] as const).some((k) => d[k] !== initial[k]);
   const itemDirty = single && (d.product_id !== initial.product_id || d.product_name !== initial.product_name || d.quantity !== initial.quantity || d.unit_price !== initial.unit_price);
@@ -187,6 +205,7 @@ function CrmLine({ row, catalog, wilayas, communes, carriers = [], history, dupl
 
   async function setStatus(s: ConfirmationStatus, note?: string) {
     if (busy) return;
+    if (!(await hold())) return;
     if (s === 'cancelled' && note === undefined) { setCancelOpen(true); return; } // a reason is required first
     if (s === 'confirmed' && missing.length) { toast.error(t('orders.completeBeforeConfirm', { fields: missing.join(', ') })); return; }
     const v = await save();
@@ -267,17 +286,17 @@ function CrmLine({ row, catalog, wilayas, communes, carriers = [], history, dupl
             : <span dir="ltr" className="tabular">{row.phone}</span>}
           {d.phone ? (
             <Button asChild size="icon" variant="success" className="size-9 shrink-0">
-              <a href={`tel:${d.phone.replace(/\s/g, '')}`} aria-label={t('orders.call')}><Phone /></a>
+              <a href={`tel:${d.phone.replace(/\s/g, '')}`} aria-label={t('orders.call')} onClick={() => void hold()}><Phone /></a>
             </Button>
           ) : null}
-          <WhatsAppButton phone={d.phone} ctx={{
+          <span className="contents" onClickCapture={() => void hold()}><WhatsAppButton phone={d.phone} ctx={{
             name: d.customer_name, reference: row.reference, total: formatDZD(total, locale), products: productsLabel, tracking: row.tracking_number,
             confirmation: row.confirmation_status, delivery: row.delivery_status,
             address: [d.address.trim(), d.commune, wilayas.find((w) => w.code === d.wilaya_code)?.name].filter(Boolean).join('، ')
               + (d.delivery_type === 'stopdesk' ? ` (${t('orders.stopdesk')})` : ''),
-          }} />
+          }} /></span>
         </div>
-        {row.phone2 ? <a dir="ltr" href={`tel:${row.phone2.replace(/\s/g, '')}`} className="tabular text-xs text-primary hover:underline">{row.phone2}</a> : null}
+        {row.phone2 ? <a dir="ltr" href={`tel:${row.phone2.replace(/\s/g, '')}`} onClick={() => void hold()} className="tabular text-xs text-primary hover:underline">{row.phone2}</a> : null}
       </Cell>
 
       {/* Check: customer history */}
