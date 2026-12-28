@@ -15,15 +15,6 @@ const client = new pg.Client({
   statement_timeout: 60000,
   connectionTimeoutMillis: 30000,
 });
-const qRows = async (label, sql) => {
-  try {
-    const { rows } = await client.query(sql);
-    log(label, 'count', rows.length);
-    rows.forEach((r, i) => log(label, i + 1, Object.values(r).join(' | ')));
-  } catch (e) {
-    log(label, 'ERROR', e.message);
-  }
-};
 const q = async (label, sql) => {
   try {
     const { rows } = await client.query(sql);
@@ -70,30 +61,6 @@ try {
       await client.query('insert into public._app_migrations (name) values ($1) on conflict do nothing', [marker]);
     }
   }
-  // TEMPORARY read-only (owner 2026-12-28 14:05: confirmed + delivered orders per confirmer; reference on every parcel). Remove after reading.
-  await qRows('CONFIRMER', `with conf as (
-      select distinct on (e.order_id) e.order_id, e.actor_id, e.created_at
-        from public.order_events e
-       where e.event_type = 'status_change' and e.new_value = 'confirmed'
-       order by e.order_id, e.created_at desc)
-    select coalesce(p.full_name, '?') as confirmer,
-           count(*) filter (where o.confirmation_status = 'confirmed') as confirmed_all,
-           count(*) filter (where o.delivery_status = 'delivered') as delivered_all,
-           count(*) filter (where o.delivery_status = 'distributed') as distributed_all,
-           count(*) filter (where o.delivery_status in ('returned','failed_delivery')) as returned_all,
-           count(*) filter (where c.created_at >= date_trunc('month', now() at time zone 'Africa/Algiers') at time zone 'Africa/Algiers' and o.confirmation_status = 'confirmed') as confirmed_dec,
-           count(*) filter (where c.created_at >= date_trunc('month', now() at time zone 'Africa/Algiers') at time zone 'Africa/Algiers' and o.delivery_status = 'delivered') as delivered_dec,
-           count(*) filter (where c.created_at >= date_trunc('month', now() at time zone 'Africa/Algiers') at time zone 'Africa/Algiers' and o.delivery_status = 'distributed') as distributed_dec,
-           count(*) filter (where c.created_at >= date_trunc('month', now() at time zone 'Africa/Algiers') at time zone 'Africa/Algiers' and o.delivery_status in ('returned','failed_delivery')) as returned_dec,
-           min(c.created_at)::date as first_conf
-      from conf c join public.orders o on o.id = c.order_id
-      left join public.profiles p on p.id = c.actor_id
-     group by 1 order by 3 desc`);
-  await qRows('DSTATUS', `select delivery_status, count(*) from public.orders where confirmation_status='confirmed' group by 1 order by 2 desc`);
-  await qRows('REFS', `select dp.name, count(*) as parcels, count(*) filter (where s.provider_reference is null or s.provider_reference = '') as no_ref,
-           count(*) filter (where s.tracking_number is not null) as with_tracking, min(s.created_at)::date as first, max(s.created_at)::date as last,
-           (array_agg(s.provider_reference order by s.created_at desc))[1] as last_ref
-      from public.delivery_shipments s join public.delivery_providers dp on dp.id = s.provider_id group by 1 order by 2 desc`);
   const t0 = Date.now();
   await q('catalog probe', `select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public'`);
   log('catalog probe ms', Date.now() - t0);
