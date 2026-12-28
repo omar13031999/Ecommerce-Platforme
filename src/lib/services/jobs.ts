@@ -5,7 +5,7 @@ import { dueSheetSources, syncSheetSource } from './sheets-sync';
 import { autoSubmitConfirmed, pollProvider } from './delivery';
 import { syncAdAccount } from './meta-sync';
 import { sendHourlyReport } from './hourly-report';
-import { autoShipDaily } from './parcel-ship';
+import { autoShipDaily, morningExpress } from './parcel-ship';
 
 type JobResult = { job: string; ok: boolean; skipped?: string; result?: unknown; error?: string };
 
@@ -120,6 +120,17 @@ export async function runScheduledJobs(only?: string[]): Promise<JobResult[]> {
     } catch (e) {
       console.error('[cron] auto_ship failed:', (e as Error).message);
       results.push({ job: 'auto_ship', ok: false, error: (e as Error).message });
+    }
+  }
+  if (want('express')) {
+    // Morning express: Algiers orders confirmed before 11:00 created and validated at the carrier (same-day dispatch).
+    try {
+      const r = await timeLimit(morningExpress(), 120_000, 'express');
+      if (Object.keys(r).length) console.log('[cron] express', JSON.stringify(r));
+      results.push({ job: 'express', ok: true, result: r });
+    } catch (e) {
+      console.error('[cron] express failed:', (e as Error).message);
+      results.push({ job: 'express', ok: false, error: (e as Error).message });
     }
   }
   if (want('hourly_report')) {

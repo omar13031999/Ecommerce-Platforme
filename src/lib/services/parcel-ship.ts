@@ -86,3 +86,57 @@ export async function autoShipDaily(now = new Date()) {
   }
   return done;
 }
+
+/**
+ * Morning express (owner request 2026-12-28): orders of some wilayas (Algiers) confirmed in the
+ * morning go out the same day. Every day at the provider's express_time (default 11:00 Algiers),
+ * once per provider and day, the orders of express_wilayas confirmed today before that time and
+ * not sent yet are created at the carrier AND validated at once ("Expédier" → en traitement).
+ * Provider config: {"express_wilayas": [16], "express_time": "11:00"} — no express_wilayas = off.
+ * Orders already pointed at another carrier are left alone.
+ */
+export async function morningExpress(now = new Date()) {
+  const db = createAdminClient();
+  const local = new Date(now.getTime() + ALGIERS_MS);
+  const day = local.toISOString().slice(0, 10);
+  const minutes = local.getUTCHours() * 60 + local.getUTCMinutes();
+  const { data: providers } = await db.from('delivery_providers').select('id, name, code, config').eq('is_active', true);
+  const done: Record<string, unknown> = {};
+  for (const p of providers ?? []) {
+    const cfg = (p.config ?? {}) as { auto_validate?: boolean; express_wilayas?: unknown; express_time?: string };
+    const wilayas = Array.isArray(cfg.express_wilayas) ? cfg.express_wilayas.map(Number).filter((n) => Number.isInteger(n) && n > 0) : [];
+    if (!wilayas.length) continue;
+    const m = /^(\d{1,2}):(\d{2})$/.exec(cfg.express_time ?? '11:00');
+    if (!m) continue;
+    const at = Number(m[1]) * 60 + Number(m[2]);
+    if (minutes < at || minutes > at + 120) continue; // up to 2 h late if the scheduler missed the time
+    const { data: mine } = await db.rpc('acquire_job_lease', { p_name: `express:${p.id}:${day}`, p_holder: randomUUID(), p_ttl_seconds: 6 * 3600 });
+    if (!mine) continue;
+    // Today 00:00 → express time, in Algiers time, as UTC instants.
+    const from = new Date(`${day}T00:00:00Z`).getTime() - ALGIERS_MS;
+    const until = from + at * 60_000;
+    const { data: orders, error } = await db.from('orders').select('id, reference')
+      .eq('confirmation_status', 'confirmed').eq('delivery_status', 'not_submitted')
+      .in('wilaya_code', wilayas)
+      .gte('confirmed_at', new Date(from).toISOString()).lt('confirmed_at', new Date(until).toISOString())
+      .or(`delivery_provider_id.is.null,delivery_provider_id.eq.${p.id}`)
+      .limit(200);
+    if (error) throw error;
+    if (!orders?.length) { done[p.name] = { express: 0 }; continue; }
+    const { submitOrders } = await import('./delivery');
+    const submitted = await submitOrders(orders.map((o) => o.id), p.id, null, 'schedule');
+    const okIds = submitted.filter((r) => r.ok).map((r) => r.orderId);
+    const shipped = okIds.length && cfg.auto_validate === false ? await shipList(await pendingParcels({ orderIds: okIds })) : [];
+    const ref = new Map(orders.map((o) => [o.id, o.reference]));
+    done[p.name] = {
+      express: orders.length,
+      created: okIds.length,
+      validated: cfg.auto_validate === false ? shipped.filter((r) => r.ok).length : okIds.length,
+      failed: [
+        ...submitted.filter((r) => !r.ok).map((r) => `#${ref.get(r.orderId)}: ${r.error}${r.details?.length ? ` ${r.details.join(' | ').slice(0, 150)}` : ''}`),
+        ...shipped.filter((r) => !r.ok).map((r) => `#${r.reference}: expedier ${r.error}`),
+      ],
+    };
+  }
+  return done;
+}
