@@ -24,6 +24,7 @@ export const NAV: NavSection[] = [
       { href: '/delivery/reconciliation', key: 'reconciliation', icon: 'Scale', any: ['finance.view'] },
       { href: '/expenses', key: 'expenses', icon: 'Receipt', any: ['finance.view', 'expenses.manage'] },
       { href: '/ads', key: 'ads', icon: 'Megaphone', any: ['ads.view', 'finance.view'] },
+      { href: '/ads/report', key: 'adsReport', icon: 'BarChart3', any: ['ads.view', 'finance.view'] },
     ],
   },
   {

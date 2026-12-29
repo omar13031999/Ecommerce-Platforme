@@ -109,7 +109,8 @@
     "activity": "Présence",
     "gaps": "Failles",
     "reassignments": "Réattributions",
-    "store": "Boutique"
+    "store": "Boutique",
+    "adsReport": "Rapport publicitaire"
   },
   "auth": {
     "title": "Connexion",
@@ -679,7 +680,8 @@
     "connectMeta": "Connecter Meta",
     "campaignProducts": "Campagne → produit",
     "manualAllocations": "Allocations manuelles",
-    "spendDzd": "Dépense (DA)"
+    "spendDzd": "Dépense (DA)",
+    "openReport": "Rapport publicitaire détaillé"
   },
   "team": {
     "title": "Équipe",
@@ -1136,5 +1138,64 @@
     "storePrice": "Prix boutique",
     "storePriceHint": "vide = prix de vente du catalogue",
     "catalogue": "Catalogue"
+  },
+  "adsReport": {
+    "title": "Rapport publicitaire",
+    "subtitle": "Tous vos comptes publicitaires dans un tableau façon Ads Manager, avec ce que Meta ne sait pas : commandes, confirmées, livrées, leur coût et le bénéfice.",
+    "notConnected": "Aucun compte Meta connecté. Connectez Meta pour récupérer campagnes et dépenses chaque heure ; commandes et livraisons viennent de la plateforme.",
+    "accounts": "Comptes",
+    "allAccounts": "Tous les comptes",
+    "compare": "Comparer à la période précédente",
+    "columns": "Personnaliser le tableau",
+    "saved": "Rapports enregistrés",
+    "saveCurrent": "Enregistrer ce rapport",
+    "savedList": "Mes rapports",
+    "saveName": "Nom du rapport",
+    "delete": "Supprimer",
+    "export": "Exporter",
+    "lastSync": "Dernière synchro : {at}",
+    "before": "Avant",
+    "metric": "Indicateur du graphique",
+    "thisPeriod": "Cette période",
+    "prevPeriod": "Période précédente ({from} → {to})",
+    "search": "Rechercher par nom ou ID",
+    "total": "Total",
+    "empty": "Aucune campagne sur cette période.",
+    "linkedByProduct": "liée par produit",
+    "notLinked": "non liée à un produit",
+    "unlinked": "{n} commandes sur la période ({delivered} livrées) non liées à une campagne : produit non lié et aucun ID publicitaire.",
+    "howLinked": "Liaison : une commande portant l'ID de l'annonce/campagne lui est attribuée directement ; sinon par produit (lien « Campagne → produit » de la page Publicités, ou nom du produit dans le nom de la campagne), réparti entre les campagnes du produit au prorata de leur dépense — d'où des nombres décimaux.",
+    "level": {
+      "campaign": "Campagnes",
+      "adset": "Ensembles",
+      "ad": "Publicités"
+    },
+    "col": {
+      "name": "Nom",
+      "account": "Compte",
+      "campaign": "Campagne",
+      "spend": "Dépense",
+      "impressions": "Impressions",
+      "reach": "Couverture",
+      "cpm": "CPM",
+      "link_clicks": "Clics sur le lien",
+      "ctr": "CTR",
+      "cpc": "CPC",
+      "meta_purchases": "Achats Meta",
+      "meta_messages": "Conversations",
+      "orders": "Commandes",
+      "confirmed": "Confirmées",
+      "confirm_rate": "Taux de confirmation",
+      "delivered": "Livrées",
+      "returned": "Retournées",
+      "in_transit": "En transit",
+      "delivery_rate": "Taux de livraison",
+      "cost_per_order": "Coût / commande",
+      "cost_per_confirmed": "Coût / confirmée",
+      "cost_per_delivered": "Coût pub / livrée",
+      "delivered_revenue": "CA livré",
+      "profit_after_ads": "Bénéfice après pub",
+      "roas": "ROAS"
+    }
   }
 }

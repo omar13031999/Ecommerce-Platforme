@@ -81,7 +81,7 @@ export default async function AdsPage({ searchParams }: { searchParams: Promise<
 
   return (
     <div className="grid gap-5">
-      <PageHeader title={t('ads.title')} description={t('ads.subtitle')} actions={<DateRangeFilter range={range} />} />
+      <PageHeader title={t('ads.title')} description={t('ads.subtitle')} actions={<div className="flex flex-wrap items-center gap-2"><Link className="text-sm text-primary hover:underline" href="/ads/report">{t('ads.openReport')} →</Link><DateRangeFilter range={range} /></div>} />
       {!accounts?.length ? (
         <Card><CardContent className="p-4 text-sm">{t('ads.notConnected')} {session.can('integrations.manage') ? <Link className="text-primary hover:underline" href="/settings/integrations">{t('ads.connectMeta')} →</Link> : null}</CardContent></Card>
       ) : null}
