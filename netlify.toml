@@ -1,0 +1,4 @@
+# Netlify build for the order platform (Next.js via Netlify's OpenNext adapter, auto-detected).
+[build]
+  command = "npm run build"
+  publish = ".next"

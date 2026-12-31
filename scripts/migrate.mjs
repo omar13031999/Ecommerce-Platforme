@@ -18,6 +18,11 @@ if (process.env.VERCEL && process.env.VERCEL_ENV !== 'production') {
   console.log(`[migrate] ${process.env.VERCEL_ENV ?? 'non-production'} build — database left untouched`);
   process.exit(0);
 }
+// Same rule on Netlify: only the production context may touch the database.
+if (process.env.NETLIFY && process.env.CONTEXT !== 'production') {
+  console.log(`[migrate] Netlify ${process.env.CONTEXT ?? 'non-production'} build — database left untouched`);
+  process.exit(0);
+}
 
 const url = process.env.POSTGRES_URL_NON_POOLING || process.env.POSTGRES_URL || process.env.DATABASE_URL;
 if (!url) {
