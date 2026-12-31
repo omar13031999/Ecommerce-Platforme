@@ -81,11 +81,13 @@ try {
       else await client.query("select vault.create_secret($1, 'app_cron_secret')", [secret]);
       const target = `${appUrl.replace(/\/$/, '')}/api/cron`;
       const command = `select net.http_get(url := ${sqlLiteral(target)}, headers := jsonb_build_object('Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'app_cron_secret')), timeout_milliseconds := 120000)`;
+      // Every 10 minutes: each run costs Vercel Active CPU, and the Hobby plan only includes 4 hours a month.
+      const schedule = '*/10 * * * *';
       const job = await client.query("select command, schedule from cron.job where jobname = 'app-jobs'");
-      if (job.rows[0]?.command !== command || job.rows[0]?.schedule !== '*/5 * * * *') {
-        await client.query("select cron.schedule('app-jobs', '*/5 * * * *', $1)", [command]);
+      if (job.rows[0]?.command !== command || job.rows[0]?.schedule !== schedule) {
+        await client.query("select cron.schedule('app-jobs', $1, $2)", [schedule, command]);
       }
-      log('scheduler: every 5 minutes ->', target);
+      log('scheduler: every 10 minutes ->', target);
     } catch (e) {
       log('scheduler not configured:', e.message);
     }

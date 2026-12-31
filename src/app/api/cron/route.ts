@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
 
 /**
- * Scheduler entry point. Call every 5 minutes with
+ * Scheduler entry point, called every 10 minutes (pg_cron, see scripts/migrate.mjs) with
  *   Authorization: Bearer <CRON_SECRET>
  * Optional ?jobs=assignment,sheets,delivery_poll,delivery_submit,meta,recurring_expenses
  * Each job is protected by a DB lease, so overlapping calls are harmless.
