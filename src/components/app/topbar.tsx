@@ -24,7 +24,9 @@ function NotificationsBell() {
   const { data } = useQuery({
     queryKey: ['notifications'],
     queryFn: async () => (await (await fetch('/api/notifications', { cache: 'no-store' })).json()) as { items: Notification[]; unread: number },
-    refetchInterval: 60_000,
+    // Every 5 minutes, and on return to the tab: each call runs a Vercel function (Active CPU).
+    refetchInterval: 5 * 60_000,
+    refetchOnWindowFocus: true,
   });
   async function markAll() {
     await fetch('/api/notifications', { method: 'POST' });
