@@ -7,6 +7,7 @@ import { withRetry } from '@/lib/integrations/http';
 import { readPublicSheet } from '@/lib/integrations/google-sheets/public-sheet';
 import { googleAccessToken } from './google';
 import { finishRun, startRun } from './sync-log';
+import { needsUpsert, type ExistingOrderState } from '@/lib/integrations/google-sheets/skip-finished';
 
 type SheetSource = {
   id: string; name: string; connection_id: string | null; spreadsheet_id: string; worksheet_title: string;
@@ -189,7 +190,21 @@ export async function syncSheetSource(sourceId: string, trigger: 'schedule' | 'm
     const rowErrors: { row_number: number | null; external_id: string | null; error: string; raw?: unknown }[] =
       errors.map((e) => ({ row_number: e.row, external_id: e.external_id, error: e.error }));
 
-    for (const order of orders) {
+    // Orders already in the platform and past the point where the sheet may still change them are skipped
+    // without calling the database function (which locks the row for every sheet row, every sync).
+    const known = new Map<string, ExistingOrderState>();
+    const extIds = [...new Set(orders.map((o) => o.external_id).filter(Boolean))];
+    for (let i = 0; i < extIds.length; i += 200) {
+      const { data: rowsKnown, error: knownErr } = await db.from('orders').select('external_id, confirmation_status, delivery_status')
+        .eq('source', 'google_sheets').eq('source_id', src.id).in('external_id', extIds.slice(i, i + 200));
+      if (knownErr) { known.clear(); break; } // on doubt, send every row as before
+      for (const o of rowsKnown ?? []) known.set(o.external_id as string, o as ExistingOrderState);
+    }
+    const toSend = orders.filter((o) => needsUpsert(known.get(o.external_id)));
+    if (orders.length !== toSend.length) stats.skipped_finished = orders.length - toSend.length;
+    stats.unchanged = (stats.unchanged ?? 0) + orders.length - toSend.length;
+
+    for (const order of toSend) {
       const { data, error: upErr } = await db.rpc('upsert_external_order', {
         p_source: 'google_sheets', p_source_id: src.id, p_order: order,
       });
