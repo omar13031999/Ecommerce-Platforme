@@ -4,6 +4,10 @@ import { listEcotrackCommunes, listEcotrackProducts } from '@/lib/integrations/d
 import { ProviderError } from '@/lib/integrations/http';
 import { loadProvider } from './delivery';
 import { finishRun, startRun } from './sync-log';
+import { stockChanges, type StockRow } from './stock-diff';
+
+/** How often the carrier's product list and stock are re-read (was every 30 minutes). */
+export const ECOTRACK_REFERENCE_EVERY_MS = 2 * 3600_000;
 
 /** Accent/case/punctuation-insensitive key: "Bab-Ezzouar", "bab ezzouar", "BAB EZZOUAR" -> "babezzouar". */
 export function communeKey(s: string): string {
@@ -62,19 +66,25 @@ export async function syncEcotrackProducts(providerId: string) {
     created += Math.min(200, toInsert.length - i);
   }
 
-  // Stock mirror (physical / reserved / available at the delivery company).
+  // Stock mirror (physical / reserved / available at the delivery company): only changed rows are written.
   const now = new Date().toISOString();
-  const stockRows = list.flatMap((p) => {
+  const current = list.flatMap((p) => {
     const prod = bySku.get(p.reference.toLowerCase());
-    return prod ? [{ product_id: prod.id, provider_id: providerId, physical: p.physical ?? 0, reserved: p.reserved ?? 0, available: p.available ?? 0, synced_at: now }] : [];
+    return prod ? [{ product_id: prod.id as string, physical: p.physical ?? 0, reserved: p.reserved ?? 0, available: p.available ?? 0 }] : [];
   });
+  const { data: before, error: beforeErr } = await db.from('product_provider_stock').select('product_id, physical, reserved, available').eq('provider_id', providerId);
+  if (beforeErr) throw beforeErr;
+  const { changed, removed } = stockChanges(current, (before ?? []) as StockRow[]);
+  const stockRows = changed.map((r) => ({ ...r, provider_id: providerId, synced_at: now }));
   for (let i = 0; i < stockRows.length; i += 500) {
     const { error: stErr } = await db.from('product_provider_stock').upsert(stockRows.slice(i, i + 500), { onConflict: 'product_id,provider_id' });
     if (stErr) throw stErr;
   }
-  await db.from('product_provider_stock').delete().eq('provider_id', providerId).lt('synced_at', now);
+  for (let i = 0; i < removed.length; i += 200) {
+    await db.from('product_provider_stock').delete().eq('provider_id', providerId).in('product_id', removed.slice(i, i + 200));
+  }
   await db.from('delivery_providers').update({ stock_synced_at: now }).eq('id', providerId);
-  return { total: list.length, created, updated, unchanged, stock: stockRows.length };
+  return { total: list.length, created, updated, unchanged, stock: current.length, stock_written: stockRows.length };
 }
 
 /**
@@ -104,7 +114,7 @@ export async function syncEcotrackReferences() {
   const out: Record<string, unknown> = {};
   for (const p of providers ?? []) {
     const { data: prov } = await db.from('delivery_providers').select('stock_synced_at').eq('id', p.id).single();
-    if (prov?.stock_synced_at && Date.now() - Date.parse(prov.stock_synced_at) < 30 * 60_000) continue;
+    if (prov?.stock_synced_at && Date.now() - Date.parse(prov.stock_synced_at) < ECOTRACK_REFERENCE_EVERY_MS) continue;
     const { data: lastCommunes } = await db.from('communes').select('updated_at').eq('source', 'ecotrack').order('updated_at', { ascending: false }).limit(1).maybeSingle();
     const communesDue = !lastCommunes || Date.now() - Date.parse(lastCommunes.updated_at) >= 24 * 3600_000;
     const runId = await startRun('ecotrack_reference', p.id, 'schedule', null);
